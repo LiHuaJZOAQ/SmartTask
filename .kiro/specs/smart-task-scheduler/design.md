@@ -2,368 +2,400 @@
 
 ## Overview
 
-The Smart Task Scheduling System is a full-stack web application that enables users to organize daily tasks based on dependency relationships and available time slots. The system provides intelligent scheduling by analyzing task prerequisites and user-defined free time blocks, then automatically arranging tasks in an optimal sequence respecting dependencies and priorities. Users can visualize their scheduled tasks through weekly and monthly calendar views.
+SmartTask is a full-stack web application (Spring Boot + MyBatis-Plus + MySQL backend, Vue 3 frontend) that organizes daily tasks based on dependency relationships and available time slots. The system uses topological-sorted scheduling to arrange sub-tasks in an optimal sequence, visualized through weekly and monthly calendar views. Directory names `server` and `client` are mandatory.
 
-### Key Features
+### Key Features & Constraints
 
-| Feature | Description |
-|---------|-------------|
-| Task Management | Create, manage, and track tasks with dependencies, priorities, and status |
-| Time Block Management | Define recurring and one-time available time slots for scheduling |
-| Automatic Scheduling | Algorithm that arranges tasks respecting dependencies, priorities, and availability |
-| Week View | 7-day calendar visualization with 30-minute increments |
-| Month View | Monthly calendar grid with task counts and navigation |
-| Rescheduling | Automatic rescheduling when tasks complete early or time blocks change |
-| Data Persistence | Reliable storage with transactional integrity |
-
-### System Constraints
-
-| Constraint | Limit |
-|------------|-------|
-| Schedule generation response time | < 2 seconds |
-| Max tasks per user | 100 (without performance degradation) |
-| Task title | Max 200 characters |
-| Task description | Max 2000 characters |
-| Task duration | 1-480 minutes |
-| Task priority | 1-5 (1 is highest) |
-| Time block duration | 15-1440 minutes |
-| Week view navigation | ±52 weeks from current week |
-| Data save latency | < 5 seconds |
+| Feature / Constraint | Description / Limit |
+|----------------------|-------------------|
+| Task & Sub-task Management | Create/manage tasks with sub-tasks, dependencies, priorities, statuses |
+| Time Block Management | Recurring weekly & one-time available time slots |
+| Automatic Scheduling | Topological sort + greedy slot assignment, respects dependencies & priorities |
+| Week View | 7-day calendar, 30-min increments, ±52 weeks navigation |
+| Month View | Grid with task count badges (≤99 / "99+"), up to 3 titles/cell, day detail drawer |
+| Rescheduling | Auto-reschedule on early completion or time block change |
+| Auth & Data Isolation | JWT (HttpOnly cookie, ≤15min) + refresh token (≤7d, single-use), strict ownership |
+| Response times | CRUD < 500ms single / < 2s batch; schedule gen < 2s |
+| Task field limits | Title 200ch, desc 2000ch, duration 1-1140min, priority 1-5 |
+| Sub-task duration | Sum ≤ parent duration (+10% tolerance) |
+| Time block duration | 15-1440min |
+| Password | BCrypt wf ≥ 10, strength rules enforced |
+| Notification | ≥ 5s visibility after reschedule |
 
 ### Project Structure
 
-The project repository must follow the strict directory naming convention below:
-
-| Directory | Purpose | Constraint |
-|-----------|---------|------------|
-| `server` | Backend Spring Boot application | **MUST** use this exact name; alternatives like `backend`, `api`, or `server-app` are prohibited |
-| `client` | Frontend Vue.js application | **MUST** use this exact name; alternatives like `frontend`, `web`, or `ui` are prohibited |
-
 ```
 SmartTask/
-├── server/                    # Backend project (fixed name)
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/
-│   │   │   │   └── com/smarttask/
-│   │   │   │       ├── controller/
-│   │   │   │       ├── service/
-│   │   │   │       ├── mapper/
-│   │   │   │       ├── entity/
-│   │   │   │       ├── dto/
-│   │   │   │       └── SmarttaskApplication.java
-│   │   │   └── resources/
-│   │   │       ├── application.yml
-│   │   │       └── mapper/
-│   │   └── test/
+├── server/
+│   ├── src/main/java/com/smarttask/
+│   │   ├── controller/   # REST controllers
+│   │   ├── service/      # Business logic
+│   │   ├── mapper/       # MyBatis-Plus mappers
+│   │   ├── entity/       # DB entities
+│   │   ├── dto/          # Request/response DTOs
+│   │   ├── scheduler/    # Topo sort + slot assignment
+│   │   ├── security/     # JWT filter, BCrypt
+│   │   ├── exception/    # @ControllerAdvice handler
+│   │   └── SmarttaskApplication.java
+│   ├── src/main/resources/mapper/  # MyBatis XML
 │   └── pom.xml
-│
-├── client/                    # Frontend project (fixed name)
+├── client/
 │   ├── src/
-│   │   ├── components/
-│   │   ├── views/
-│   │   ├── services/
-│   │   ├── router/
-│   │   └── App.vue
+│   │   ├── views/        # Week, Month, Tasks, TimeBlocks, Auth
+│   │   ├── components/   # Reusable UI components
+│   │   ├── services/     # Axios API clients
+│   │   ├── stores/       # Pinia
+│   │   ├── router/       # Vue Router + auth guard
+│   │   ├── styles/       # Design tokens (colors, typography, spacing)
+│   │   └── utils/        # Date helpers, validators
 │   ├── package.json
 │   └── vite.config.js
-│
 └── README.md
 ```
+
+### Design System (UI)
+
+Cream canvas (#faf9f5) body, coral (#cc785c) primary, dark navy (#181715) product surfaces.
+
+**Colors**: `{colors.primary}#cc785c` `{colors.canvas}#faf9f5` `{colors.surface-card}#efe9de` `{colors.surface-dark}#181715` `{colors.ink}#141413` `{colors.body}#3d3d3a` `{colors.muted}#6c6a64` `{colors.success}#5db872` `{colors.warning}#d4a017` `{colors.error}#c64545` `{colors.info}#5b8bd4`
+
+**Typography**: Copernicus display (400, negative tracking) + StyreneB sans body. Hierarchy: display-xl 64px → display-sm 28px → title-lg 22px → body-md 16px → caption 13px → code 14px (JetBrains Mono).
+
+**Spacing**: 4px base. Tokens: xxs 4 · xs 8 · sm 12 · md 16 · lg 24 · xl 32 · xxl 48 · section 96.
+
+**Shapes**: `{rounded.sm}6px` `{rounded.md}8px` `{rounded.lg}12px` `{rounded.xl}16px` `{rounded.pill}9999px`.
+
+**Component catalog** (key UI elements):
+- `top-nav` — 64px cream bar, SmartTask mark + wordmark left, menu center, avatar+logout right
+- `button-primary` — coral bg (#cc785c), white text, 40px h, 8px radius
+- `button-secondary` — cream bg + hairline border
+- `task-card` — #efe9de bg, 12px radius, carries status chip + priority + duration
+- `subtask-row` — nested under task-card, #faf9f5 bg, checkbox + title + status chip
+- `timeblock-card` — cream + hairline, shows day/date, start-end, type chip
+- `week-view-container` — #181715 bg, 16px radius, 7 day-columns with coral sub-task blocks
+- `month-view-container` — cream bg, 7-col grid, day cells with count badges
+- `day-detail-drawer` — right-side panel, listing sub-tasks on clicked day
+- `dependency-dialog` — modal for delete-with-dependents resolution
+- `notification-toast` — top-right, dark bg, ≥5s for reschedule events
+- `status-chip` — pill, transparent + border in status color, uppercase label
+- `text-input` — cream bg, 8px radius, 40px h, coral focus ring
+- `current-day-highlight` — entire day column in #252320, 1px coral right edge
+- `current-time-indicator` — 1px coral horizontal line, re-evaluated every 60s
+- `time-ruler` — 90px left column, 00:00–23:30 in caption, JetBrains Mono
+
+**Responsive**: Mobile <768px (hamburger, stacked cards, day-by-day Week), Tablet 768-1024, Desktop 1024-1440, Wide >1440 (max 1200px content).
 
 ---
 
 ## Architecture
 
-### High-Level Architecture
-
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                           Client (Browser)                              │
 │  ┌───────────────────────────────────────────────────────────────────┐  │
-│  │                         Vue.js Frontend                           │  │
-│  │  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐     │  │
-│  │  │ Week View  │ │ Month View │ │ Task Mgmt  │ │ Time Block │     │  │
-│  │  │ Component  │ │ Component  │ │ Component  │ │ Component  │     │  │
-│  │  └────────────┘ └────────────┘ └────────────┘ └────────────┘     │  │
-│  └───────────────────────────┬───────────────────────────────────────┘  │
-│                              │ Axios HTTP/JSON                          │
-└──────────────────────────────┼──────────────────────────────────────────┘
-                               │
-┌──────────────────────────────┼──────────────────────────────────────────┐
-│  ┌───────────────────────────▼───────────────────────────────────────┐  │
-│  │                    Spring Boot Backend                            │  │
-│  │                                                                   │  │
-│  │  ┌─────────────────────────────────────────────────────────────┐  │  │
-│  │  │                    Controller Layer                         │  │  │
-│  │  │  TaskController │ TimeBlockController │ ScheduleController  │  │  │
-│  │  └───────────────────────────┬─────────────────────────────────┘  │  │
-│  │                              │                                    │  │
-│  │  ┌───────────────────────────▼─────────────────────────────────┐  │  │
-│  │  │                    Service Layer                            │  │  │
-│  │  │  TaskService │ TimeBlockService │ SchedulerService         │  │  │
-│  │  └───────────────────────────┬─────────────────────────────────┘  │  │
-│  │                              │                                    │  │
-│  │  ┌───────────────────────────▼─────────────────────────────────┐  │  │
-│  │  │                    Mapper Layer                             │  │  │
-│  │  │  TaskMapper │ TimeBlockMapper │ ScheduledTaskMapper        │  │  │
-│  │  └───────────────────────────┬─────────────────────────────────┘  │  │
-│  └──────────────────────────────┼────────────────────────────────────┘  │
-│                                 │ MyBatis-Plus                          │
+│  │                       Vue 3 Frontend (client/)                    │  │
+│  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────┐ ┌──────────┐  │  │
+│  │  │Week View │ │Month View│ │Task Mgmt │ │Auth    │ │Notif.    │  │  │
+│  │  │Component │ │Component │ │Component │ │Views   │ │Toast(≥5s)│  │  │
+│  │  └──────────┘ └──────────┘ └──────────┘ └────────┘ └──────────┘  │  │
+│  │  ┌──────────────────────────────────────────────────────────────┐ │  │
+│  │  │ Axios (withCredentials) + Pinia Stores + Vue Router          │ │  │
+│  │  └───────────────────────────┬──────────────────────────────────┘ │  │
+│  └──────────────────────────────┼─────────────────────────────────────┘
 └─────────────────────────────────┼───────────────────────────────────────┘
-                                  │
+                                  │ HTTPS / JSON (HttpOnly cookies: ACCESS_TOKEN + REFRESH_TOKEN + XSRF-TOKEN)
 ┌─────────────────────────────────▼───────────────────────────────────────┐
-│                           MySQL Database                                │
-│  ┌──────────┐ ┌────────────┐ ┌──────────────┐ ┌─────────────────────┐  │
-│  │  tasks   │ │ time_blocks│ │scheduled_tasks│ │ task_dependencies   │  │
-│  └──────────┘ └────────────┘ └──────────────┘ └─────────────────────┘  │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │              Spring Boot Backend (server/)                        │  │
+│  │  ┌─────────────────────────────────────────────────────────────┐  │  │
+│  │  │  Security: JWT Filter, BCrypt, CORS, CSRF                   │  │  │
+│  │  ├─────────────────────────────────────────────────────────────┤  │  │
+│  │  │  Controllers: Auth, Task, SubTask, TimeBlock, Schedule      │  │  │
+│  │  ├─────────────────────────────────────────────────────────────┤  │  │
+│  │  │  Services: Auth, Task, SubTask, TimeBlock, Scheduler        │  │  │
+│  │  ├─────────────────────────────────────────────────────────────┤  │  │
+│  │  │  Scheduler Engine: Kahn topo sort + greedy slot assignment  │  │  │
+│  │  ├─────────────────────────────────────────────────────────────┤  │  │
+│  │  │  Mappers (MyBatis-Plus): User, Task, SubTask, TimeBlock,... │  │  │
+│  │  ├─────────────────────────────────────────────────────────────┤  │  │
+│  │  │  @ControllerAdvice Global Exception Handler                 │  │  │
+│  │  └─────────────────────────────────────────────────────────────┘  │  │
+│  └──────────────────────────────┼─────────────────────────────────────┘
+└─────────────────────────────────┼───────────────────────────────────────┘
+                                  │ JDBC via MyBatis-Plus
+┌─────────────────────────────────▼───────────────────────────────────────┐
+│  users ──1:N── tasks ──1:N── sub_tasks ──M:N── sub_task_dependencies   │
+│  users ──1:N── time_blocks                                              │
+│  sub_tasks ──1:N── scheduled_sub_tasks                                  │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Technology Stack
+### Layer Responsibilities
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | Vue 3 with Composition API, Vue Router, Axios |
-| Backend | Spring Boot 3.x, MyBatis-Plus 3.5.x, Spring Web |
-| Database | MySQL 8.0+ |
-| Build Tools | Maven (backend), Vite/NPM (frontend) |
+| Layer | Role |
+|-------|------|
+| `client` (Vue 3) | Render views, Axios with `withCredentials:true`, JWT in HttpOnly cookie (JS never reads), Pinia stores |
+| Security | `OncePerRequestFilter` reads `ACCESS_TOKEN` cookie, validates JWT, populates `SecurityContext`. Refresh filter on expiry |
+| Controller | `@Valid` request validation, DTO mapping, `@PreAuthorize` ownership checks |
+| Service | `@Transactional` business logic, dependency validation, status propagation |
+| Scheduler Engine | Kahn topo sort → priority sort → greedy slot assignment with split support |
+| Mapper (MyBatis-Plus) | `BaseMapper<T>`, `LambdaQueryWrapper`, XML for custom queries |
+| Database | MySQL 8.0+, normalized (3NF), FK constraints, indexes on user_id/status/scheduled_date |
 
-### Design Patterns
+### Design Patterns: Controller-Service-Mapper, DTO, Kahn's Algorithm, Greedy Assignment, Transaction Script, Strategy (pluggable scheduling), Observer (rescheduling triggers), JWT Filter Chain.
 
-- **Controller-Service-Mapper Pattern**: Separation of concerns using MyBatis-Plus recommended three-layer architecture
-- **DTO Pattern**: Data transfer objects for API contracts
-- **Topological Sort**: For dependency-based task ordering
-- **Observer Pattern**: For triggering rescheduling on state changes
-- **Transaction Script**: For complex scheduling operations
+### Data Flow: Scheduling
+
+1. Create task + sub-tasks + dependencies → `POST /api/tasks` (transactions: parent + sub-tasks + dependencies)
+2. Create time blocks → `POST /api/timeblocks/recurring|onetime`
+3. "Generate Schedule" → `POST /api/schedule/generate`
+4. Server: load pending sub-tasks + time blocks → Kahn sort → priority sort → expand time blocks → greedy assign/split → persist
+5. Client refreshes Week/Month views
 
 ---
 
 ## Components and Interfaces
 
+### UI Design Tokens
+
+Tokens defined as CSS custom properties in `client/src/styles/tokens.css`; never inline hex values.
+
+- **Colors**: `--color-primary: #cc785c` `--color-canvas: #faf9f5` `--color-surface-card: #efe9de` `--color-surface-dark: #181715` `--color-ink: #141413` `--color-body: #3d3d3a` `--color-muted: #6c6a64` `--color-success: #5db872` `--color-warning: #d4a017` `--color-error: #c64545` `--color-info: #5b8bd4` `--color-on-primary: #ffffff` `--color-on-dark: #faf9f5` `--color-hairline: #e6dfd8`
+- **Typography**: `--font-display: Copernicus, Tiempos Headline, serif` `--font-body: StyreneB, Inter, sans-serif` `--font-code: JetBrains Mono, monospace`
+- **Spacing**: `--spacing-section: 96px` `--spacing-xxl: 48px` `--spacing-xl: 32px` `--spacing-lg: 24px` `--spacing-md: 16px` `--spacing-sm: 12px` `--spacing-xs: 8px`
+- **Rounded**: `--rounded-xl: 16px` `--rounded-lg: 12px` `--rounded-md: 8px` `--rounded-sm: 6px` `--rounded-pill: 9999px`
+
+Status mapping: pending=muted hollow, in-progress=info pulse, completed=success strikethrough, blocked=error lock, ready=success check.
+
 ### Frontend Components
 
-#### TaskManager Component
-
+#### AuthView
 ```typescript
-interface TaskManager {
-  createTask(request: CreateTaskRequest): Promise<TaskDTO>;
-  updateTask(taskId: number, request: UpdateTaskRequest): Promise<TaskDTO>;
-  deleteTask(taskId: number): Promise<void>;
-  getTasks(): Promise<TaskDTO[]>;
-  markTaskCompleted(taskId: number, completionTime: string): Promise<TaskDTO>;
-  markTaskIncomplete(taskId: number): Promise<TaskDTO>;
-  addDependency(taskId: number, prerequisiteId: number): Promise<void>;
-  removeDependency(taskId: number, prerequisiteId: number): Promise<void>;
+interface AuthView {
+  login(creds: LoginRequest): Promise<AuthResponse>;
+  register(payload: RegisterRequest): Promise<AuthResponse>;
+  storeToken(token: string, expiresIn: number): void;
+  clearToken(): void;
 }
-
-interface CreateTaskRequest {
-  title: string;        // max 200 chars
-  description: string;  // max 2000 chars
-  estimatedDuration: number; // 1-480 minutes
-  priority: number;     // 1-5
-  prerequisiteIds?: number[];
-}
-
-interface UpdateTaskRequest {
-  title?: string;
-  description?: string;
-  estimatedDuration?: number;
-  priority?: number;
-}
-
-interface TaskDTO {
-  id: number;
-  title: string;
-  description: string;
-  estimatedDuration: number;
-  priority: number;
-  status: 'pending' | 'in-progress' | 'completed';
-  prerequisiteIds: number[];
-  dependentIds: number[];
-  createdAt: string;
-  updatedAt: string;
-}
+interface LoginRequest { usernameOrEmail: string; password: string; }
+interface RegisterRequest { username: string; email: string; password: string; } // min 8ch, strength enforced server-side
+interface AuthResponse { token: string; expiresIn: number; user: UserDTO; }
 ```
 
-#### TimeBlockManager Component
-
+#### TaskView
 ```typescript
-interface TimeBlockManager {
-  createRecurringTimeBlock(request: RecurringTimeBlockRequest): Promise<TimeBlockDTO>;
-  createOneTimeTimeBlock(request: OneTimeTimeBlockRequest): Promise<TimeBlockDTO>;
-  updateTimeBlock(timeBlockId: number, request: UpdateTimeBlockRequest): Promise<TimeBlockDTO>;
-  deleteTimeBlock(timeBlockId: number): Promise<void>;
-  getTimeBlocks(): Promise<TimeBlockDTO[]>;
+interface TaskView {
+  createTask(req: CreateTaskRequest): Promise<TaskDTO>;
+  updateTask(taskId: number, req: UpdateTaskRequest): Promise<TaskDTO>;
+  deleteTask(taskId: number, options: DeleteOptions): Promise<void>;
+  getTasks(filter?: TaskFilter): Promise<TaskDTO[]>;
+  getTaskDetail(taskId: number): Promise<TaskDetailDTO>;
+  markSubTaskCompleted(subTaskId: number, completionTime?: string): Promise<SubTaskDTO>;
+  markSubTaskIncomplete(subTaskId: number): Promise<SubTaskDTO>;
+}
+interface CreateTaskRequest {
+  title: string; description: string; estimatedDuration: number;
+  priority: number; subTasks: SubTaskInput[]; dependencies?: DependencyInput[];
+}
+interface SubTaskInput { title: string; estimatedDuration: number; tempId: string; }
+interface DependencyInput { subTaskTempId: string; prereqSubTaskTempId: string; }
+interface DeleteOptions { strategy: 'remove-prereq' | 'reassign' | 'cancel'; reassignments?: { subTaskId: number; newPrereqIds: number[] }[]; }
+interface TaskDTO { id: number; title: string; description: string; estimatedDuration: number; priority: number; status: 'pending'|'in-progress'|'completed'; subTasks: SubTaskDTO[]; createdAt: string; updatedAt: string; completedAt: string|null; }
+interface SubTaskDTO { id: number; parentTaskId: number; title: string; estimatedDuration: number; priority: number; status: 'pending'|'in-progress'|'completed'; prerequisiteSubTaskIds: number[]; dependentSubTaskIds: number[]; scheduledAt: ScheduledSubTaskDTO|null; completedAt: string|null; }
+```
+
+#### TimeBlockView
+```typescript
+interface TimeBlockView {
+  createRecurring(req: RecurringTimeBlockRequest): Promise<TimeBlockDTO>;
+  createOneTime(req: OneTimeTimeBlockRequest): Promise<TimeBlockDTO>;
+  updateTimeBlock(id: number, req: UpdateTimeBlockRequest): Promise<TimeBlockDTO>;
+  deleteTimeBlock(id: number): Promise<void>;
+  getAll(): Promise<TimeBlockDTO[]>;
   getWeeklyOverview(weekStart: string): Promise<TimeBlockDTO[]>;
 }
-
-interface RecurringTimeBlockRequest {
-  dayOfWeek: number;    // 0=Sunday, 6=Saturday
-  startTime: string;    // HH:mm format
-  endTime: string;      // HH:mm format
-}
-
-interface OneTimeTimeBlockRequest {
-  date: string;         // YYYY-MM-DD format
-  startTime: string;    // HH:mm format
-  endTime: string;      // HH:mm format
-}
-
-interface UpdateTimeBlockRequest {
-  startTime?: string;
-  endTime?: string;
-  dayOfWeek?: number;
-  date?: string;
-}
-
-interface TimeBlockDTO {
-  id: number;
-  type: 'recurring' | 'one-time';
-  dayOfWeek?: number;
-  date?: string;
-  startTime: string;
-  endTime: string;
-  duration: number;     // in minutes
-  createdAt: string;
-}
+interface RecurringTimeBlockRequest { dayOfWeek: number; startTime: string; endTime: string; }
+interface OneTimeTimeBlockRequest { date: string; startTime: string; endTime: string; }
+interface TimeBlockDTO { id: number; type: 'recurring'|'one-time'; dayOfWeek?: number; date?: string; startTime: string; endTime: string; duration: number; }
 ```
 
-#### WeekView Component
-
+#### WeekView
 ```typescript
+const WEEK_NAV_MIN = -52, WEEK_NAV_MAX = 52;
 interface WeekView {
   render(weekStart: Date): Promise<void>;
-  navigateToWeek(offset: number): Promise<void>;  // offset in weeks, range [-52, 52]
-  getScheduledTasks(weekStart: string, weekEnd: string): Promise<ScheduledTaskDTO[]>;
+  navigateToWeek(offset: number): Promise<void>; // throws WeekNavigationOutOfBoundsError at ±52
+  getScheduledSubTasks(weekStart: string, weekEnd: string): Promise<ScheduledSubTaskDTO[]>;
   highlightCurrentDay(): void;
   showCurrentTimeIndicator(): void;
 }
-
-// Display properties:
-// - 7-day calendar starting Sunday
-// - Time slots: 30-min increments from 00:00 to 23:30
-// - Task blocks show: title, duration, dependency status
-// - Dependency status: "blocked" or "ready"
-// - Current day: distinct background color on entire column
-// - Current time: vertical line indicator
-// - Time blocks: shaded regions with light background
+class WeekNavigationOutOfBoundsError extends Error { readonly code = 'WEEK_NAV_OUT_OF_BOUNDS'; }
 ```
+Displays: 7-day calendar (Mon start), 30-min slots 00:00–23:30, sub-task blocks (title/duration/dependency status), current day highlight, current time line, shaded time blocks, 90px time-ruler.
 
-#### MonthView Component
-
+#### MonthView
 ```typescript
+export const WEEK_DAY_ORDER = [1,2,3,4,5,6,7]; // Mon..Sun
 interface MonthView {
   render(month: number, year: number): Promise<void>;
-  navigateToMonth(offset: number): Promise<void>;  // offset in months
+  navigateToMonth(offset: number): Promise<void>;
   getTaskCounts(month: number, year: number): Promise<Map<string, number>>;
-  showDayDetails(date: string): Promise<TaskDetailDTO[]>;
+  showDayDetails(date: string): Promise<SubTaskDetailDTO[]>;
 }
-
-interface TaskDetailDTO {
-  id: number;
-  title: string;
-  scheduledTime: string;
-  duration: number;
-  status: 'pending' | 'in-progress' | 'completed';
-}
-
-// Display properties:
-// - Grid: 7 columns (days), 5-6 rows (weeks)
-// - Shows all days of selected month + padding days
-// - Task count badges: numeric up to 99, "99+" for higher
-// - Max 3 task titles per cell, ordered by priority
-// - Click day: modal/side panel with detailed task list
-// - Days with tasks: highlighted with visual indicator
+interface SubTaskDetailDTO { id: number; taskTitle: string; subTaskTitle: string; scheduledTime: string; duration: number; status: string; }
 ```
+Grid: 7 cols Mon-Sun, 5-6 rows, padding days from prev/next month. Badges ≤99/"99+", max 3 titles/cell by priority. Click → day-detail-drawer.
+
+#### NotificationToast
+```typescript
+const RESCHEDULE_NOTIFICATION_MIN_DURATION_MS = 5000;
+interface NotificationToast { show(props: {message:string; type:string; durationMs:number}): string; dismiss(id:string): void; }
+```
+For `type:'reschedule'`, `durationMs < 5000` throws `RescheduleDurationViolation`.
+
+#### DependencyDialog
+```typescript
+interface DependencyDialog { open(affected: SubTaskSummary[], deletedTitle: string): Promise<DeleteResolution>; }
+interface DeleteResolution { strategy: 'remove-prereq'|'reassign'|'cancel'; reassignments?: {subTaskId:number; newPrereqIds:number[]}[]; }
+interface SubTaskSummary { id: number; title: string; currentPrereqIds: number[]; parentTaskTitle: string; availablePrereqCandidates: {id:number; title:string}[]; }
+```
+Two-stage dialog: (1) choice between "Reassign prerequisites" (recommended) and "Remove as prerequisite" (with warning), (2) inline per-sub-task multi-select for new prerequisites. Server pre-filters candidates to avoid cycles.
 
 ### Backend Services
 
-#### TaskService
-
 ```java
+public interface AuthService {
+    AuthResponse register(RegisterRequest request);
+    AuthResponse login(LoginRequest request);
+    AuthResponse refresh(String refreshToken);
+    void logout(Long userId);
+    UserDTO getCurrentUser(Long userId);
+}
+// Password strength: 8-100ch, ≥1 upper, ≥1 lower, ≥1 digit, ≥1 special, != username, != email
+public interface UserService { UserDTO getById(Long id); UserDTO getByUsername(String u); UserDTO getByEmail(String e); boolean existsByUsernameOrEmail(String u, String e); }
 public interface TaskService {
-    TaskDTO createTask(CreateTaskRequest request, Long userId);
-    TaskDTO updateTask(Long taskId, UpdateTaskRequest request, Long userId);
-    void deleteTask(Long taskId, Long userId);
+    TaskDTO createTask(CreateTaskRequest req, Long userId);
+    TaskDTO updateTask(Long id, UpdateTaskRequest req, Long userId);
+    void deleteTask(Long id, DeleteOptions options, Long userId); // @Transactional: ownership→dependents→strategy→cascade delete
     List<TaskDTO> getAllTasks(Long userId);
-    TaskDTO getTaskById(Long taskId, Long userId);
-    TaskDTO markCompleted(Long taskId, LocalDateTime completionTime, Long userId);
-    TaskDTO markIncomplete(Long taskId, Long userId);
-    void addDependency(Long taskId, Long prerequisiteId, Long userId);
-    void removeDependency(Long taskId, Long prerequisiteId, Long userId);
-    void validateNoCircularDependencies(Long taskId, Long prerequisiteId);
+    TaskDTO getTaskById(Long id, Long userId);
+    TaskDTO addSubTask(Long taskId, SubTaskInput input, Long userId);
+    void deleteSubTask(Long subTaskId, DeleteOptions opt, Long userId);
 }
-```
-
-#### TimeBlockService
-
-```java
+public interface SubTaskService {
+    SubTaskDTO getById(Long id, Long userId);
+    SubTaskDTO markCompleted(Long id, LocalDateTime completionTime, Long userId);
+    SubTaskDTO markIncomplete(Long id, Long userId);
+    void addDependency(Long subTaskId, Long prereqId, Long userId);
+    void removeDependency(Long subTaskId, Long prereqId, Long userId);
+    void validateNoCircularDependency(Long subTaskId, Long prereqId);
+    void deleteSubTask(Long subTaskId, DeleteOptions opt, Long userId);
+}
 public interface TimeBlockService {
-    TimeBlockDTO createRecurringTimeBlock(RecurringTimeBlockRequest request, Long userId);
-    TimeBlockDTO createOneTimeTimeBlock(OneTimeTimeBlockRequest request, Long userId);
-    TimeBlockDTO updateTimeBlock(Long timeBlockId, UpdateTimeBlockRequest request, Long userId);
-    void deleteTimeBlock(Long timeBlockId, Long userId);
-    List<TimeBlockDTO> getAllTimeBlocks(Long userId);
+    TimeBlockDTO createRecurring(RecurringTimeBlockRequest req, Long userId);
+    TimeBlockDTO createOneTime(OneTimeTimeBlockRequest req, Long userId);
+    TimeBlockDTO updateTimeBlock(Long id, UpdateTimeBlockRequest req, Long userId);
+    void deleteTimeBlock(Long id, Long userId);  // reschedules affected sub-tasks
+    List<TimeBlockDTO> getAll(Long userId);
     List<TimeBlockDTO> getWeeklyOverview(LocalDate weekStart, Long userId);
-    boolean hasOverlap(TimeBlockRequest request, Long userId);
-    void validateTimeBlock(TimeBlockRequest request);
+    void validateNoOverlap(TimeBlockRequest req, Long userId); // checks recurring vs recurring & one-time vs recurring within 12mo window
 }
+public interface SchedulerService {
+    ScheduleResultDTO generateSchedule(Long userId);
+    ScheduleResultDTO rescheduleAfterCompletion(Long subTaskId, LocalDateTime completionTime, Long userId);
+    ScheduleResultDTO rescheduleAfterTimeBlockChange(Long userId);
+    List<ScheduledSubTaskDTO> getScheduledInRange(LocalDate start, LocalDate end, Long userId);
+    List<String> getUnschedulableSubTaskNames(Long userId);
+    List<TimeSlot> expandTimeBlocks(List<TimeBlockDTO> blocks, LocalDate from, LocalDate to);
+}
+public record ScheduleResultDTO(List<ScheduledSubTaskDTO> scheduled, List<String> unschedulableNames, boolean rescheduled, String notificationMessage) {}
 ```
 
-#### SchedulerService
+### Scheduler Algorithm
+
+```
+Input: pending sub-tasks, time blocks, scheduleFrom, scheduleTo
+  1. Build dependency graph (adjacency list)
+  2. Kahn topological sort → linear order
+  3. Initialize ready queue (in-degree 0), sorted by priority ASC then id
+  4. Expand time blocks into continuous intervals across [from, to]
+  5. For each slot (chronological):
+     - Poll ready queue to find first sub-task that fits (re-insert non-fitting ones)
+     - Assign leading portion via assignOrAppend()
+     - If fully scheduled: remove from queue, add dependents whose all prereqs are completed
+  6. Remaining unassigned sub-tasks → unschedulable list
+  7. Persist all ScheduledSubTask rows in @Transactional
+Output: scheduled assignments (split across multiple rows per sub-task if needed) + unschedulable names
+```
 
 ```java
-public interface SchedulerService {
-    ScheduleResult generateSchedule(Long userId);
-    ScheduleResult rescheduleAfterCompletion(Long taskId, LocalDateTime completionTime, Long userId);
-    ScheduleResult rescheduleAfterTimeBlockChange(Long userId);
-    List<ScheduledTaskDTO> getScheduledTasks(LocalDate start, LocalDate end, Long userId);
-    List<String> getUnschedulableTasks(Long userId);
-}
+// Core scheduler pseudocode
+public ScheduleResultDTO generateSchedule(Long userId) {
+    List<SubTask> pending = subTaskMapper.findPendingByUserId(userId);
+    List<TimeBlock> blocks = timeBlockMapper.findByUserId(userId);
+    List<TimeSlot> slots = expandTimeBlocks(blocks, LocalDate.now(), LocalDate.now().plusDays(84));
+    Map<Long, List<Long>> graph = buildGraph(pending);
+    Deque<Long> ordered = kahnTopologicalSort(graph);
+    Map<Long, List<ScheduledSubTask>> assignments = new LinkedHashMap<>();
+    List<String> unschedulable = new ArrayList<>();
+    Queue<Long> ready = new PriorityQueue<>(Comparator.comparingInt((Long id) -> pendingMap.get(id).getPriority()).thenComparingLong(Long::valueOf));
+    ready.addAll(ordered.stream().filter(id -> graph.get(id).isEmpty()).toList());
 
-public class ScheduleResult {
-    private List<ScheduledTaskDTO> scheduledTasks;
-    private List<String> unschedulableTaskNames;
-    private boolean rescheduled;
-    private String notificationMessage;
+    for (TimeSlot slot : slots) {
+        if (ready.isEmpty()) break;
+        List<Long> skipped = new ArrayList<>();
+        Long subTaskId = null;
+        while (!ready.isEmpty()) {
+            Long cid = ready.poll();
+            if (canFit(pendingMap.get(cid), slot)) { subTaskId = cid; break; }
+            skipped.add(cid);
+        }
+        ready.addAll(skipped);
+        if (subTaskId == null) continue;
+        SubTask st = pendingMap.get(subTaskId);
+        assignOrAppend(assignments, st, slot);  // partially fill if slot < remaining
+        if (fullyScheduled(st, assignments)) {
+            for (Long dep : dependentsOf(subTaskId))
+                if (allPrereqsCompleted(dep, subTaskMapper)) ready.add(dep);
+        }
+    }
+    for (Long id : ordered) if (!assignments.containsKey(id)) unschedulable.add(pendingMap.get(id).getTitle());
+    List<ScheduledSubTaskDTO> flat = assignments.values().stream().flatMap(List::stream).toList();
+    return new ScheduleResultDTO(flat, unschedulable, false, null);
 }
 ```
 
 ### REST API Endpoints
 
-#### Task Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/tasks` | Create a new task |
-| PUT | `/api/tasks/{id}` | Update an existing task |
-| DELETE | `/api/tasks/{id}` | Delete a task |
-| GET | `/api/tasks` | Get all tasks for user |
-| GET | `/api/tasks/{id}` | Get task by ID |
-| POST | `/api/tasks/{id}/complete` | Mark task as completed |
-| POST | `/api/tasks/{id}/incomplete` | Revert task to incomplete |
-| POST | `/api/tasks/{id}/dependencies/{prerequisiteId}` | Add dependency |
-| DELETE | `/api/tasks/{id}/dependencies/{prerequisiteId}` | Remove dependency |
-
-#### Time Block Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/timeblocks/recurring` | Create recurring time block |
-| POST | `/api/timeblocks/onetime` | Create one-time time block |
-| PUT | `/api/timeblocks/{id}` | Update time block |
-| DELETE | `/api/timeblocks/{id}` | Delete time block |
-| GET | `/api/timeblocks` | Get all time blocks |
-| GET | `/api/timeblocks/weekly?weekStart={date}` | Get weekly overview |
-
-#### Schedule Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/schedule/generate` | Generate schedule |
-| GET | `/api/schedule?start={date}&end={date}` | Get scheduled tasks in range |
-| GET | `/api/schedule/unschedulable` | Get unschedulable tasks |
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| POST | `/api/auth/register` | Public | Register; sets ACCESS_TOKEN + REFRESH_TOKEN cookies |
+| POST | `/api/auth/login` | Public | Login; sets cookies |
+| POST | `/api/auth/refresh` | Cookie | Rotate tokens; sets new cookies |
+| POST | `/api/auth/logout` | Required | Revoke refresh token; clear cookies |
+| GET | `/api/auth/me` | Required | Current user |
+| GET | `/api/users/{id}` | Required+owner | User by ID (self only) |
+| POST | `/api/tasks` | Required | Create task w/ sub-tasks + dependencies |
+| GET | `/api/tasks` | Required | List all tasks |
+| GET | `/api/tasks/{id}` | Required+owner | Task detail |
+| PUT | `/api/tasks/{id}` | Required+owner | Update task |
+| DELETE | `/api/tasks/{id}` | Required+owner | Delete task (with dependency resolution) |
+| POST | `/api/tasks/{id}/subtasks` | Required+owner | Add sub-task |
+| PUT | `/api/tasks/{tid}/subtasks/{sid}` | Required+owner | Update sub-task |
+| DELETE | `/api/tasks/{tid}/subtasks/{sid}` | Required+owner | Delete sub-task |
+| POST | `/api/tasks/{tid}/subtasks/{sid}/complete` | Required+owner | Mark complete (optional completion time) |
+| POST | `/api/tasks/{tid}/subtasks/{sid}/incomplete` | Required+owner | Revert to incomplete |
+| POST | `/api/subtasks/{sid}/dependencies/{prereqId}` | Required+owner | Add dependency |
+| DELETE | `/api/subtasks/{sid}/dependencies/{prereqId}` | Required+owner | Remove dependency |
+| POST | `/api/timeblocks/recurring` | Required | Create recurring block |
+| POST | `/api/timeblocks/onetime` | Required | Create one-time block |
+| GET | `/api/timeblocks` | Required | All time blocks |
+| GET | `/api/timeblocks/weekly?weekStart={d}` | Required | Weekly overview |
+| PUT | `/api/timeblocks/{id}` | Required+owner | Update time block |
+| DELETE | `/api/timeblocks/{id}` | Required+owner | Delete (reschedules affected) |
+| POST | `/api/schedule/generate` | Required | Generate schedule |
+| GET | `/api/schedule?start={d}&end={d}` | Required | Scheduled sub-tasks in range |
+| GET | `/api/schedule/unschedulable` | Required | Unschedulable sub-tasks list |
 
 ---
 
@@ -372,755 +404,345 @@ public class ScheduleResult {
 ### Entity-Relationship Diagram
 
 ```
-┌─────────────────┐       ┌──────────────────────┐       ┌─────────────────┐
-│     users       │       │      tasks           │       │ task_dependencies│
-├─────────────────┤       ├──────────────────────┤       ├─────────────────┤
-│ id (PK)         │1    *│ id (PK)              │       │ id (PK)         │
-│ username        │◄─────┤ user_id (FK)         │    *  │ task_id (FK)    │
-│ email           │       │ title                │──────►│ prerequisite_id │
-│ created_at      │       │ description          │   1   │ created_at      │
-│ updated_at      │       │ estimated_duration   │       └─────────────────┘
-└─────────────────┘       │ priority             │
-                          │ status               │
-                          │ created_at           │       ┌─────────────────┐
-                          │ updated_at           │       │ scheduled_tasks │
-                          │ completed_at         │       ├─────────────────┤
-                          └──────────┬───────────┘       │ id (PK)         │
-                                     │1                  │ task_id (FK)    │
-                                     │                   │ scheduled_date  │
-                                     │*                  │ start_time      │
-                          ┌──────────▼───────────┐       │ end_time        │
-                          │   time_blocks        │       │ duration        │
-                          ├──────────────────────┤       │ created_at      │
-                          │ id (PK)              │       │ updated_at      │
-                          │ user_id (FK)         │       └─────────────────┘
-                          │ type                 │
-                          │ day_of_week          │
-                          │ date                 │
-                          │ start_time           │
-                          │ end_time             │
-                          │ created_at           │
-                          └──────────────────────┘
+users (id PK, username UQ, email UQ, password_hash, created_at, updated_at)
+  │ 1:N
+  ├── tasks (id PK, user_id FK, title, description, estimated_duration, priority, status, created_at, updated_at, completed_at)
+  │     │ 1:N
+  │     └── sub_tasks (id PK, parent_task_id FK, user_id FK, title, estimated_duration, priority, status, created_at, updated_at, completed_at)
+  │           │ 1:N ── sub_task_dependencies (id PK, sub_task_id FK, prereq_sub_task_id FK, created_at)
+  │           │ 1:N ── scheduled_sub_tasks (id PK, sub_task_id FK, user_id FK, scheduled_date, start_time, end_time, duration, ...)
+  └── time_blocks (id PK, user_id FK, type, day_of_week, date, start_time, end_time, created_at)
 ```
 
 ### Database Schema
 
 ```sql
--- Users table
 CREATE TABLE users (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(100) NOT NULL UNIQUE,
     email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_username (username)
+    INDEX idx_username (username), INDEX idx_email (email)
 );
 
--- Tasks table
+CREATE TABLE refresh_tokens (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL, token_hash VARCHAR(255) NOT NULL UNIQUE,
+    issued_at TIMESTAMP NOT NULL, expires_at TIMESTAMP NOT NULL,
+    revoked_at TIMESTAMP NULL, replaced_by_token_hash VARCHAR(255) NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_user_id (user_id), INDEX idx_token_hash (token_hash), INDEX idx_expires_at (expires_at)
+);
+
 CREATE TABLE tasks (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_id BIGINT NOT NULL,
-    title VARCHAR(200) NOT NULL,
-    description VARCHAR(2000),
-    estimated_duration INT NOT NULL CHECK (estimated_duration BETWEEN 1 AND 480),
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, description VARCHAR(2000),
+    estimated_duration INT NOT NULL CHECK (estimated_duration BETWEEN 1 AND 1140),
     priority INT NOT NULL CHECK (priority BETWEEN 1 AND 5),
-    status ENUM('pending', 'in-progress', 'completed') NOT NULL DEFAULT 'pending',
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','in-progress','completed')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     completed_at TIMESTAMP NULL,
-    PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_user_id (user_id),
-    INDEX idx_task_status (status),
-    INDEX idx_priority (priority)
+    INDEX idx_user_id (user_id), INDEX idx_task_status (status), INDEX idx_priority (priority)
 );
 
--- Task dependencies table
-CREATE TABLE task_dependencies (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    task_id BIGINT NOT NULL,
-    prerequisite_id BIGINT NOT NULL,
+CREATE TABLE sub_tasks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    parent_task_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    estimated_duration INT NOT NULL CHECK (estimated_duration BETWEEN 1 AND 1140),
+    priority INT NOT NULL CHECK (priority BETWEEN 1 AND 5),
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','in-progress','completed')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
-    FOREIGN KEY (prerequisite_id) REFERENCES tasks(id) ON DELETE CASCADE,
-    UNIQUE KEY uk_task_prerequisite (task_id, prerequisite_id),
-    CHECK (task_id != prerequisite_id),
-    INDEX idx_task_id (task_id),
-    INDEX idx_prerequisite_id (prerequisite_id)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP NULL,
+    FOREIGN KEY (parent_task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_parent_task_id (parent_task_id), INDEX idx_sub_task_user_id (user_id), INDEX idx_sub_task_status (status)
 );
 
--- Time blocks table
+CREATE TABLE sub_task_dependencies (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sub_task_id BIGINT NOT NULL, prereq_sub_task_id BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (sub_task_id) REFERENCES sub_tasks(id) ON DELETE CASCADE,
+    FOREIGN KEY (prereq_sub_task_id) REFERENCES sub_tasks(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_sub_task_prereq (sub_task_id, prereq_sub_task_id),
+    CHECK (sub_task_id != prereq_sub_task_id),
+    INDEX idx_sub_task_id (sub_task_id), INDEX idx_prereq_sub_task_id (prereq_sub_task_id)
+);
+
 CREATE TABLE time_blocks (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
-    type ENUM('recurring', 'one-time') NOT NULL,
-    day_of_week TINYINT NULL CHECK (day_of_week BETWEEN 0 AND 6),
-    date DATE NULL,
-    start_time TIME NOT NULL,
-    end_time TIME NOT NULL,
+    type VARCHAR(20) NOT NULL CHECK (type IN ('recurring','one-time')),
+    day_of_week TINYINT NULL CHECK (day_of_week BETWEEN 1 AND 7),
+    date DATE NULL, start_time TIME NOT NULL, end_time TIME NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_user_id (user_id),
-    INDEX idx_day_of_week (day_of_week),
-    INDEX idx_date (date),
-    CONSTRAINT chk_time_block_type CHECK (
-        (type = 'recurring' AND day_of_week IS NOT NULL AND date IS NULL) OR
-        (type = 'one-time' AND day_of_week IS NULL AND date IS NOT NULL)
-    ),
-    CONSTRAINT chk_duration CHECK (TIMESTAMPDIFF(MINUTE, start_time, end_time) BETWEEN 15 AND 1440)
+    INDEX idx_user_id (user_id), INDEX idx_day_of_week (day_of_week), INDEX idx_date (date),
+    CONSTRAINT chk_type CHECK ((type='recurring' AND day_of_week IS NOT NULL AND date IS NULL) OR (type='one-time' AND day_of_week IS NULL AND date IS NOT NULL)),
+    CONSTRAINT chk_duration CHECK (end_time > start_time)  -- app-layer validates 15-1440min
 );
 
--- Scheduled tasks table
-CREATE TABLE scheduled_tasks (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    task_id BIGINT NOT NULL,
-    scheduled_date DATE NOT NULL,
-    start_time TIME NOT NULL,
-    end_time TIME NOT NULL,
+CREATE TABLE scheduled_sub_tasks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sub_task_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+    scheduled_date DATE NOT NULL, start_time TIME NOT NULL, end_time TIME NOT NULL,
     duration INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
-    UNIQUE KEY uk_task_schedule (task_id),
-    INDEX idx_task_id (task_id),
-    INDEX idx_scheduled_date (scheduled_date),
-    INDEX idx_user_scheduled_date (scheduled_date)
+    FOREIGN KEY (sub_task_id) REFERENCES sub_tasks(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_sub_task_id (sub_task_id), INDEX idx_scheduled_date (scheduled_date),
+    INDEX idx_user_scheduled_date (user_id, scheduled_date)
 );
+-- Note: NO UNIQUE on sub_task_id (split sub-tasks have multiple rows).
+-- Cross-day: end_time < start_time means next calendar day.
+-- user_id denormalized for direct calendar queries.
 ```
 
 ### DTO Definitions
 
 ```java
-// Task DTOs
-public record TaskDTO(
-    Long id,
-    String title,
-    String description,
-    Integer estimatedDuration,
-    Integer priority,
-    TaskStatus status,
-    List<Long> prerequisiteIds,
-    List<Long> dependentIds,
-    LocalDateTime createdAt,
-    LocalDateTime updatedAt,
-    LocalDateTime completedAt
-) {}
+public record RegisterRequest(@NotBlank @Size(max=100) String username, @NotBlank @Email @Size(max=255) String email, @NotBlank @Size(min=8,max=100) String password) {}
+public record LoginRequest(@NotBlank String usernameOrEmail, @NotBlank String password) {}
+public record AuthResponse(UserDTO user) {}  // tokens in HttpOnly cookies only
+public record UserDTO(Long id, String username, String email, LocalDateTime createdAt) {}
 
-public record CreateTaskRequest(
-    @NotBlank @Size(max = 200) String title,
-    @Size(max = 2000) String description,
-    @Min(1) @Max(480) Integer estimatedDuration,
-    @Min(1) @Max(5) Integer priority,
-    List<Long> prerequisiteIds
-) {}
+public record CreateTaskRequest(@NotBlank @Size(max=200) String title, @Size(max=2000) String description, @Min(1) @Max(1140) Integer estimatedDuration, @Min(1) @Max(5) Integer priority, @NotNull @Size(min=1) List<SubTaskInput> subTasks, List<SubTaskDependencyInput> dependencies) {}
+public record SubTaskInput(@NotBlank @Size(max=200) String title, @Min(1) @Max(1140) Integer estimatedDuration, @Min(1) @Max(5) Integer priority, @NotBlank @Size(max=36) String tempId) {}  // tempId = client-generated UUID v4, resolved server-side
+public record SubTaskDependencyInput(@NotBlank @Size(max=36) String subTaskTempId, @NotBlank @Size(max=36) String prereqSubTaskTempId) {}
+public record UpdateTaskRequest(@Size(max=200) String title, @Size(max=2000) String description, @Min(1) @Max(1140) Integer estimatedDuration, @Min(1) @Max(5) Integer priority) {}
+public record TaskDTO(Long id, String title, String description, Integer estimatedDuration, Integer priority, TaskStatus status, List<SubTaskDTO> subTasks, LocalDateTime createdAt, LocalDateTime updatedAt, LocalDateTime completedAt) {}
+public record SubTaskDTO(Long id, Long parentTaskId, String title, Integer estimatedDuration, Integer priority, TaskStatus status, List<Long> prereqSubTaskIds, List<Long> dependentSubTaskIds, LocalDateTime createdAt, LocalDateTime updatedAt, LocalDateTime completedAt) {}
 
-public record UpdateTaskRequest(
-    @Size(max = 200) String title,
-    @Size(max = 2000) String description,
-    @Min(1) @Max(480) Integer estimatedDuration,
-    @Min(1) @Max(5) Integer priority
-) {}
+public record RecurringTimeBlockRequest(@NotNull @Min(1) @Max(7) Integer dayOfWeek, @NotNull LocalTime startTime, @NotNull LocalTime endTime) {}
+public record OneTimeTimeBlockRequest(@NotNull LocalDate date, @NotNull LocalTime startTime, @NotNull LocalTime endTime) {}
+public record UpdateTimeBlockRequest(LocalTime startTime, LocalTime endTime, Integer dayOfWeek, LocalDate date) {}
+public record TimeBlockDTO(Long id, TimeBlockType type, Integer dayOfWeek, LocalDate date, LocalTime startTime, LocalTime endTime, Integer duration, LocalDateTime createdAt) {}
 
-// Time Block DTOs
-public record TimeBlockDTO(
-    Long id,
-    TimeBlockType type,
-    Integer dayOfWeek,
-    LocalDate date,
-    LocalTime startTime,
-    LocalTime endTime,
-    Integer duration,
-    LocalDateTime createdAt
-) {}
+public record ScheduledSubTaskDTO(Long id, Long subTaskId, Long parentTaskId, String subTaskTitle, String parentTaskTitle, LocalDate scheduledDate, LocalTime startTime, LocalTime endTime, Integer duration, TaskStatus status, String dependencyStatus) {}
+public record ScheduleResultDTO(List<ScheduledSubTaskDTO> scheduledSubTasks, List<String> unschedulableSubTaskNames, Boolean rescheduled, String notificationMessage) {}
 
-public record RecurringTimeBlockRequest(
-    @Min(0) @Max(6) Integer dayOfWeek,
-    @NotNull LocalTime startTime,
-    @NotNull LocalTime endTime
-) {}
-
-public record OneTimeTimeBlockRequest(
-    @NotNull LocalDate date,
-    @NotNull LocalTime startTime,
-    @NotNull LocalTime endTime
-) {}
-
-// Scheduled Task DTOs
-public record ScheduledTaskDTO(
-    Long id,
-    Long taskId,
-    String taskTitle,
-    LocalDate scheduledDate,
-    LocalTime startTime,
-    LocalTime endTime,
-    Integer duration,
-    TaskStatus status,
-    String dependencyStatus  // "blocked" or "ready"
-) {}
-
-public record ScheduleResultDTO(
-    List<ScheduledTaskDTO> scheduledTasks,
-    List<String> unschedulableTaskNames,
-    Boolean rescheduled,
-    String notificationMessage
-) {}
+public record DeleteOptions(@NotNull DeleteStrategy strategy, List<ReassignmentInput> reassignments) {}
+public record ReassignmentInput(@NotNull Long subTaskId, @NotNull List<Long> newPrereqSubTaskIds) {}
+public enum DeleteStrategy { REMOVE_PREREQ, EASSIGN, CANCEL }
+public enum TaskStatus { PENDING, IN_PROGRESS, COMPLETED }
+public enum TimeBlockType { RECURRING, ONE_TIME }
+public enum DependencyStatus { BLOCKED, EADY }
 ```
+
+**Delete-Strategy Resolution** runs inside `@Transactional`: `CANCEL` → throw `DeletionCancelledException` (409); `REMOVE_PREREQ` → delete dependency rows, recompute statuses; `REASSIGN` → validate inputs + no cycles, replace prereq sets, recompute statuses. Only `CANCEL` leaves the graph untouched.
 
 ---
 
 ## Correctness Properties
 
 ### Property 1: No Circular Dependencies
-The task dependency graph must be a Directed Acyclic Graph (DAG). A task cannot directly or indirectly depend on itself. This is enforced by performing cycle detection using Depth-First Search (DFS) whenever a new dependency is added. If adding a dependency would create a cycle, the operation is rejected with a `CIRCULAR_DEPENDENCY` error.
+Dependency graph must be a DAG. DFS cycle detection on every add; `CIRCULAR_DEPENDENCY` error on violation. **Validates: Requirements 1.5**
 
 ### Property 2: Topological Order Scheduling
-Tasks must be scheduled in a valid topological order that respects all dependency relationships. A task can only be scheduled after all its prerequisite tasks have been scheduled to complete. The scheduler uses Kahn's algorithm to produce a topological sort of tasks before assignment.
+Kahn's algorithm ensures sub-tasks scheduled only after all prereqs are scheduled. **Validates: Requirements 3.2**
 
 ### Property 3: Prerequisite Completion Before Start
-A task cannot start before all its prerequisite tasks are completed. During scheduling, the start time of a task must be greater than or equal to the maximum end time of all its prerequisites. During status updates, a task cannot be marked as in-progress or completed unless all prerequisites are completed.
+Sub-task start ≥ max end time of all prereqs; cannot be in-progress/completed unless all prereqs completed. **Validates: Requirements 1.11, 6.1**
 
 ### Property 4: Status Propagation on Completion
-When a task is marked as completed, all dependent tasks that have all their prerequisites completed must automatically transition from `pending` to `in-progress`. This propagation is triggered synchronously within the same transaction as the completion update.
+When sub-task completed, all dependents with all prereqs completed → in-progress (same transaction). **Validates: Requirements 1.11**
 
-### Property 5: Duration Fit Constraint
-Each scheduled task must fit within its assigned time slot(s). The total duration of assigned slots must be greater than or equal to the task's estimated duration. If a single slot is insufficient, the task may be split across multiple slots only if the combined duration satisfies the requirement.
+### Property 5: Parent Task Status Aggregation
+Parent completed only when ALL sub-tasks completed. **Validates: Requirements 1.10**
 
-### Property 6: Consecutive Slot Splitting
-When a task is split across multiple time slots, those slots must be consecutive with no gaps. Consecutive is defined as: the end time of slot N equals the start time of slot N+1. Non-consecutive slots cannot be used for the same task instance.
+### Property 6: Duration Fit Constraint
 
-### Property 7: Priority Respect
-When multiple tasks are ready to be scheduled (all prerequisites satisfied), tasks with higher priority must be scheduled before tasks with lower priority. Priority is numeric where lower values indicate higher priority (1 is highest). The scheduler sorts ready tasks by priority before assignment.
+Total assigned duration ≥ estimated duration; split across discrete slots allowed. 
+**Validates: Requirements 3.3,3.4**
 
-### Property 8: Earliest Available Slot Assignment
-Tasks must be assigned to the earliest available time slot(s) that can accommodate them. The scheduler uses a greedy approach, iterating through time slots in chronological order and assigning tasks as soon as valid slots are found.
+### Property 7: Sub-task Duration Sum
+Sum of sub-task durations ≤ parent duration × 1.1 (10% tolerance). **Validates: Requirements 1.2**
 
-### Property 9: Time Block Non-Overlap
-Time blocks defined by a user for the same day must not overlap. Overlap is defined as: `new_start < existing_end AND new_end > existing_start`. Adjacent blocks (where `new_start == existing_end`) are allowed. Overlapping block creation is rejected with a `TIME_BLOCK_OVERLAP` error.
+### Property 8: Priority Respect
+Higher priority (lower number) scheduled first; ready queue sorted by priority ASC. **Validates: Requirements 3.5**
 
-### Property 10: Valid Time Block Duration
-All time blocks must have a duration between 15 and 1440 minutes. Additionally, the start time must be strictly before the end time. These constraints are validated on creation and update operations.
+### Property 9: Earliest Available Slot
+Greedy chronological assignment. **Validates: Requirements 3.3**
 
-### Property 11: Rescheduling on Early Completion
-When a task is completed before its originally scheduled end time, the scheduler must attempt to reschedule pending dependent tasks to earlier available slots starting at or after the actual completion time. If no earlier slots exist, the original schedule is maintained and the user is notified.
+### Property 10: Time Block Non-Overlap
+`new_start < existing_end AND new_end > existing_start` → reject with `TIME_BLOCK_OVERLAP` (409). Adjacent blocks allowed. **Validates: Requirements 2.5**
 
-### Property 12: Status Reversion Propagation
-When a task is reverted from `completed` to `pending`, all dependent tasks that have no other pending prerequisites must also be reverted to `pending`. This ensures the dependency graph state remains consistent.
+### Property 11: Valid Time Block Duration
+15-1440 min, start < end. **Validates: Requirements 2.1-2.2, 2.6**
+
+### Property 12: Rescheduling on Early Completion
+If completed before scheduled end, attempt earlier slots for dependents; else maintain + notify ≥5s. **Validates: Requirements 6.4-6.5, 6.7**
+
+### Property 13: Status Reversion Propagation
+Reverting sub-task to pending → revert all dependents with no other pending prereqs → pending. **Validates: Requirements 6.6**
+
+### Property 14: Completion Time Recording
+Record completion_time (supplied or server time); immutable; cannot be future. **Validates: Requirements 6.2-6.3**
+
+### Property 15: Authentication Required
+All endpoints except register/login require valid ACCESS_TOKEN cookie; 401 if missing, 403 if wrong owner. **Validates: Requirements 8.2, 8.5-8.7**
+
+### Property 16: Cross-Day Scheduling
+Slot expansion spans day boundaries; scheduled_sub_tasks end_time < start_time = next day. **Validates: Requirements 3.8**
+
+### Property 17: Recalculation on Time Block Change
+Schedule recalculated on time block add/modify/delete; completed sub-tasks preserved. **Validates: Requirements 2.3, 3.7**
+
+### Property 18: Delete with Dependency Resolution
+Dialog offering REASSIGN (default) / REMOVE_PREREQ / CANCEL; CANCEL returns 409. **Validates: Requirements 1.6**
+
+### Property 19: Data Save Latency
+Single ops < 500ms, batch < 2s; transactions with rollback on failure. **Validates: Requirements 7.1-7.4**
+
+### Property 20: Index Coverage
+Indexes on user_id, scheduled_date, status created during init. **Validates: Requirements 7.5**
+
+### Property 21: Password Hashing
+BCrypt wf ≥ 10; never log or return plaintext. **Validates: Requirements 8.3**
+
+### Property 22: Unschedulable Notification
+Unschedulable sub-task names returned in ScheduleResultDTO.unschedulableSubTaskNames. **Validates: Requirements 3.6**
+
+### Property 23: Week View Navigation Bounds
+±52 weeks; buttons disabled at boundary; navigateToWeek throws WeekNavigationOutOfBoundsError. **Validates: Requirements 4.5**
+
+### Property 24: Week View Time Granularity
+30-min increments 00:00-23:30; blocks proportional to actual duration. **Validates: Requirements 4.2-4.3**
+
+### Property 25: Month View Display
+7-col grid, padding days, ≤3 titles/cell, count badge ≤99/"99+", visual highlight. **Validates: Requirements 5.1-5.4, 5.7**
+
+### Property 26: Month View Day Detail
+Click day → detail panel listing sub-tasks with time, duration, status. **Validates: Requirements 5.6**
 
 ---
 
 ## Error Handling
 
-### Validation Errors
+| Error Code | Condition | HTTP | Message |
+|-----------|-----------|------|---------|
+| `TASK_TITLE_TOO_LONG` | Title > 200ch | 400 | "Task title must not exceed 200 characters" |
+| `TASK_DESCRIPTION_TOO_LONG` | Desc > 2000ch | 400 | "Task description must not exceed 2000 characters" |
+| `TASK_DURATION_INVALID` | Duration ∉ [1,1140] | 400 | "Task duration must be between 1 and 1140 minutes" |
+| `TASK_PRIORITY_INVALID` | Priority ∉ [1,5] | 400 | "Task priority must be between 1 and 5" |
+| `SUBTASK_DURATION_SUM_MISMATCH` | Sub-task sum > parent×1.1 | 400 | "Sum of sub-task durations must not exceed parent task duration by more than 10%" |
+| `CIRCULAR_DEPENDENCY` | Adding dep creates cycle | 400 | "Cannot add dependency: circular dependency detected" |
+| `SELF_DEPENDENCY` | Sub-task depends on itself | 400 | "Sub-task cannot depend on itself" |
+| `TIME_BLOCK_OVERLAP` | Overlaps existing | 409 | "Time block overlaps with an existing time block" |
+| `TIME_BLOCK_DURATION_INVALID` | Duration ∉ [15,1440] | 400 | "Time block duration must be between 15 and 1440 minutes" |
+| `TIME_BLOCK_START_AFTER_END` | Start ≥ End | 400 | "Start time must be before end time" |
+| `WEEK_NAV_OUT_OF_BOUNDS` | Offset outside ±52 | 400 | "Week navigation is limited to ±52 weeks" |
+| `TASK_NOT_FOUND` | Task ID missing | 404 | "Task not found" |
+| `SUBTASK_NOT_FOUND` | Sub-task ID missing | 404 | "Sub-task not found" |
+| `TIME_BLOCK_NOT_FOUND` | Time block ID missing | 404 | "Time block not found" |
+| `USER_NOT_FOUND` | User ID missing | 404 | "User not found" |
+| `USERNAME_TAKEN` | Duplicate username | 409 | "Username is already taken" |
+| `EMAIL_TAKEN` | Duplicate email | 409 | "Email is already registered" |
+| `INVALID_CREDENTIALS` | Wrong login | 401 | "Invalid username or password" |
+| `UNAUTHORIZED` | Missing/invalid JWT | 401 | "Authentication required" |
+| `FORBIDDEN` | Wrong resource owner | 403 | "Access denied: resource belongs to another user" |
+| `VALIDATION_FAILED` | @Valid failure | 400 | Field-level error details |
+| `DATABASE_ERROR` | Persistence failure | 500 | "Database operation failed; changes have been rolled back" |
+| `DELETION_CANCELLED` | User picked CANCEL | 409 | "Deletion cancelled by user; entity and dependencies unchanged" |
+| `WEAK_PASSWORD` | Fails strength rules | 400 | Names the violated rule |
+| `RESCHEDULE_DURATION_TOO_SHORT` | Reschedule toast <5s | 400 | "Reschedule notifications require durationMs >= 5000" |
+| `INTERNAL_ERROR` | Unhandled exception | 500 | "An unexpected error occurred" |
 
-| Error Code | Condition | HTTP Status | Message |
-|------------|-----------|-------------|---------|
-| `TASK_TITLE_TOO_LONG` | Title > 200 chars | 400 | "Task title must not exceed 200 characters" |
-| `TASK_DESCRIPTION_TOO_LONG` | Description > 2000 chars | 400 | "Task description must not exceed 2000 characters" |
-| `TASK_DURATION_INVALID` | Duration not in [1, 480] | 400 | "Task duration must be between 1 and 480 minutes" |
-| `TASK_PRIORITY_INVALID` | Priority not in [1, 5] | 400 | "Task priority must be between 1 and 5" |
-| `CIRCULAR_DEPENDENCY` | Adding dependency creates cycle | 400 | "Cannot add dependency: circular dependency detected" |
-| `SELF_DEPENDENCY` | Task depends on itself | 400 | "Task cannot depend on itself" |
-| `TIME_BLOCK_OVERLAP` | New block overlaps existing | 409 | "Time block overlaps with existing time block on this day" |
-| `TIME_BLOCK_DURATION_INVALID` | Duration not in [15, 1440] | 400 | "Time block duration must be between 15 and 1440 minutes" |
-| `TIME_BLOCK_START_AFTER_END` | Start >= End | 400 | "Start time must be before end time" |
-| `TASK_NOT_FOUND` | Task ID doesn't exist | 404 | "Task not found" |
-| `TIME_BLOCK_NOT_FOUND` | Time block ID doesn't exist | 404 | "Time block not found" |
-| `UNAUTHORIZED` | User doesn't own resource | 403 | "Access denied: resource belongs to another user" |
-
-### Global Exception Handler
-
-```java
-@RestControllerAdvice
-public class GlobalExceptionHandler {
-
-    @ExceptionHandler(ValidationException.class)
-    public ResponseEntity<ErrorResponse> handleValidation(ValidationException ex) {
-        return ResponseEntity.badRequest().body(
-            new ErrorResponse(ex.getErrorCode(), ex.getMessage())
-        );
-    }
-
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-            new ErrorResponse(ex.getErrorCode(), ex.getMessage())
-        );
-    }
-
-    @ExceptionHandler(CircularDependencyException.class)
-    public ResponseEntity<ErrorResponse> handleCircular(CircularDependencyException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-            new ErrorResponse("CIRCULAR_DEPENDENCY", ex.getMessage())
-        );
-    }
-
-    @ExceptionHandler(TimeBlockOverlapException.class)
-    public ResponseEntity<ErrorResponse> handleOverlap(TimeBlockOverlapException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(
-            new ErrorResponse("TIME_BLOCK_OVERLAP", ex.getMessage())
-        );
-    }
-
-    @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity<ErrorResponse> handleDatabase(DataAccessException ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
-            new ErrorResponse("DATABASE_ERROR", "Database operation failed")
-        );
-    }
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
-            new ErrorResponse("INTERNAL_ERROR", "An unexpected error occurred")
-        );
-    }
-}
-
-public record ErrorResponse(String errorCode, String message, LocalDateTime timestamp) {
-    public ErrorResponse(String errorCode, String message) {
-        this(errorCode, message, LocalDateTime.now());
-    }
-}
-```
-
-### Transaction Rollback
-
-```java
-@Service
-@Transactional
-public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements TaskService {
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public TaskDTO markCompleted(Long taskId, LocalDateTime completionTime, Long userId) {
-        try {
-            Task task = baseMapper.findByIdAndUserId(taskId, userId);
-            if (task == null) {
-                throw new ResourceNotFoundException("TASK_NOT_FOUND");
-            }
-            
-            task.setStatus(TaskStatus.COMPLETED);
-            task.setCompletedAt(completionTime);
-            baseMapper.updateById(task);
-            
-            // Update dependent tasks
-            updateDependentTaskStatuses(task);
-            
-            // Trigger rescheduling
-            schedulerService.rescheduleAfterCompletion(taskId, completionTime, userId);
-            
-            return toDTO(task);
-        } catch (DataAccessException e) {
-            throw new DatabaseException("Failed to update task", e);
-        }
-    }
-}
-```
-
-### Frontend Error Display
-
-```typescript
-class ErrorHandler {
-  static displayError(error: ApiError): void {
-    const message = this.getErrorMessage(error);
-    this.showNotification(message, 'error', 5000);
-  }
-
-  static getErrorMessage(error: ApiError): string {
-    const errorMessages: Record<string, string> = {
-      'TASK_TITLE_TOO_LONG': 'Task title must not exceed 200 characters',
-      'CIRCULAR_DEPENDENCY': 'Cannot add dependency: this would create a circular dependency',
-      'TIME_BLOCK_OVERLAP': 'This time block overlaps with an existing time block',
-      // ... other mappings
-    };
-    return errorMessages[error.errorCode] || error.message || 'An error occurred';
-  }
-
-  static showNotification(message: string, type: 'success' | 'error' | 'warning', duration: number): void {
-    // Display notification that remains visible for at least duration ms
-  }
-}
-```
+**Global handler**: `@RestControllerAdvice` with `@ExceptionHandler` per exception type. All responses return `ErrorResponse(errorCode, message, timestamp)`.
 
 ---
 
 ## Testing Strategy
 
-### Test Pyramid
+**Pyramid**: 70% unit (80-100 tests) / 20% integration (15-20 tests) / 10% E2E (5-8 tests).
 
-```
-                    ┌─────────────────┐
-                    │   E2E Tests     │  (10%)
-                    │   (5-8 tests)   │
-                    └────────┬────────┘
-                             │
-                    ┌────────▼────────┐
-                    │ Integration     │  (20%)
-                    │ Tests           │
-                    │ (15-20 tests)   │
-                    └────────┬────────┘
-                             │
-                    ┌────────▼────────┐
-                    │   Unit Tests    │  (70%)
-                    │  (80-100 tests) │
-                    └─────────────────┘
-```
+**Coverage targets**: Scheduler 95%, Dependency validation 100%, Time block validation 100%, Service 90%, Controller 85%, Mapper 80%, Security 95%, Frontend 80%. Overall 85%.
 
-### Unit Tests
-
-#### SchedulerService Tests
+### Key Unit Tests
 
 ```java
-class SchedulerServiceTest {
+// SchedulerService
+void shouldScheduleSubTasksInTopologicalOrder() { /* A→B, verify A before B */ }
+void shouldScheduleHigherPrioritySubTaskFirst() { /* priority 1 before 3 */ }
+void shouldSplitSubTaskAcrossDiscreteSlots() { /* 120min sub-task split across non-adjacent 60+60min slots */ }
+void shouldReportUnschedulableSubTasks() { /* 5000min sub-task with only 60min slot */ }
+void shouldSupportCrossDayScheduling() { /* 22:00-23:30 day1 + 00:00-00:30 day2 = 120min */ }
+void shouldDetectCircularDependency() { /* A→B→C→A, reject */ }
 
-    @Test
-    void shouldScheduleTasksInTopologicalOrder() {
-        // Given: Task B depends on Task A
-        Task taskA = createTask("A", 60, 1);
-        Task taskB = createTask("B", 60, 1);
-        taskB.addPrerequisite(taskA);
-        
-        // When
-        ScheduleResult result = scheduler.generateSchedule(List.of(taskA, taskB), timeBlocks);
-        
-        // Then: A scheduled before B
-        assertThat(result.getScheduledTasks())
-            .extracting(ScheduledTaskDTO::getTaskId)
-            .containsExactly(taskA.getId(), taskB.getId());
-    }
+// SubTaskService
+void shouldPropagateInProgressOnCompletion() { /* B depends on A; complete A → B in-progress */ }
+void shouldRevertDependentsOnIncomplete() { /* revert A → B pending */ }
+void shouldRecordCustomCompletionTime() { /* supplied time persisted */ }
 
-    @Test
-    void shouldScheduleHigherPriorityTaskFirst() {
-        // Given: Two ready tasks with different priorities
-        Task task1 = createTask("Low", 60, 3);
-        Task task2 = createTask("High", 60, 1);
-        
-        // When
-        ScheduleResult result = scheduler.generateSchedule(List.of(task1, task2), timeBlocks);
-        
-        // Then: Higher priority (lower number) scheduled first
-        assertThat(result.getScheduledTasks().get(0).getTaskTitle()).isEqualTo("High");
-    }
+// TimeBlockService
+void shouldRejectOverlappingTimeBlock() { /* 09:00-12:00 exists, 10:00-11:00 rejected */ }
+void shouldAcceptAdjacentTimeBlock() { /* 09:00-12:00 exists, 12:00-14:00 accepted */ }
+void shouldValidateDurationRange() { /* 09:00-09:10 <15min rejected */ }
 
-    @Test
-    void shouldSplitTaskAcrossConsecutiveSlots() {
-        // Given: Task requires 120 min, two consecutive 60-min slots
-        Task task = createTask("Long", 120, 1);
-        List<TimeBlock> slots = List.of(
-            createTimeBlock("09:00", "10:00"),
-            createTimeBlock("10:00", "11:00")
-        );
-        
-        // When
-        ScheduleResult result = scheduler.generateSchedule(List.of(task), slots);
-        
-        // Then: Task split across both slots
-        assertThat(result.getScheduledTasks()).hasSize(2);
-        assertThat(result.getScheduledTasks().get(0).getEndTime())
-            .isEqualTo(result.getScheduledTasks().get(1).getStartTime());
-    }
-
-    @Test
-    void shouldNotSplitTaskAcrossNonConsecutiveSlots() {
-        // Given: Task requires 120 min, two non-consecutive 60-min slots
-        Task task = createTask("Long", 120, 1);
-        List<TimeBlock> slots = List.of(
-            createTimeBlock("09:00", "10:00"),
-            createTimeBlock("10:30", "11:30")  // 30-min gap
-        );
-        
-        // When
-        ScheduleResult result = scheduler.generateSchedule(List.of(task), slots);
-        
-        // Then: Task unschedulable
-        assertThat(result.getUnschedulableTaskNames()).contains("Long");
-    }
-
-    @Test
-    void shouldDetectCircularDependency() {
-        // Given: A -> B -> C -> A
-        Task a = createTask("A", 60, 1);
-        Task b = createTask("B", 60, 1);
-        Task c = createTask("C", 60, 1);
-        
-        // When/Then
-        assertThatThrownBy(() -> {
-            dependencyValidator.addDependency(b, a);
-            dependencyValidator.addDependency(c, b);
-            dependencyValidator.addDependency(a, c);
-        }).isInstanceOf(CircularDependencyException.class);
-    }
-}
+// AuthService
+void shouldHashPasswordWithBCrypt() { /* stored hash starts with $2 */ }
+void shouldRejectInvalidCredentials() { /* wrong password → UnauthorizedException */ }
 ```
 
-#### TimeBlockService Tests
+### Integration Tests (server)
 
-```java
-class TimeBlockServiceTest {
+`@SpringBootTest @Transactional`: Create task with sub-tasks + dependencies using tempId references → server resolves to real IDs. Reschedule on early completion. Rollback on duration mismatch. Data isolation (User2→User1's task = 403). Reschedule notification.
 
-    @Test
-    void shouldRejectOverlappingTimeBlock() {
-        // Given: Existing block 9:00-12:00
-        createTimeBlock("Monday", "09:00", "12:00");
-        
-        // When/Then: Overlapping block 10:00-11:00 rejected
-        assertThatThrownBy(() -> 
-            createTimeBlock("Monday", "10:00", "11:00")
-        ).isInstanceOf(TimeBlockOverlapException.class);
-    }
+### Frontend Tests (client, Vitest)
 
-    @Test
-    void shouldAcceptAdjacentTimeBlock() {
-        // Given: Existing block 9:00-12:00
-        createTimeBlock("Monday", "09:00", "12:00");
-        
-        // When: Adjacent block 12:00-14:00
-        TimeBlockDTO result = createTimeBlock("Monday", "12:00", "14:00");
-        
-        // Then: Accepted (no overlap)
-        assertThat(result).isNotNull();
-    }
-
-    @Test
-    void shouldValidateDurationRange() {
-        assertThatThrownBy(() -> createTimeBlock("Monday", "09:00", "09:10"))
-            .isInstanceOf(ValidationException.class)
-            .hasMessageContaining("15");
-        
-        assertThatThrownBy(() -> createTimeBlock("Monday", "09:00", "09:00"))
-            .isInstanceOf(ValidationException.class)
-            .hasMessageContaining("before end");
-    }
-}
-```
-
-### Integration Tests
-
-```java
-@SpringBootTest
-@AutoConfigureTestDatabase(replace = Replace.NONE)
-@Transactional
-class TaskIntegrationTest {
-
-    @Autowired
-    private TaskController taskController;
-
-    @Autowired
-    private TaskMapper taskMapper;
-
-    @Test
-    void shouldCreateTaskWithDependencies() {
-        // Given
-        CreateTaskRequest req1 = new CreateTaskRequest("Task 1", "Desc", 60, 1, null);
-        TaskDTO task1 = taskController.createTask(req1, 1L);
-
-        // When
-        CreateTaskRequest req2 = new CreateTaskRequest(
-            "Task 2", "Desc", 60, 2, List.of(task1.id())
-        );
-        TaskDTO task2 = taskController.createTask(req2, 1L);
-
-        // Then
-        assertThat(task2.prerequisiteIds()).contains(task1.id());
-        assertThat(taskMapper.selectById(task2.id()).getPrerequisites())
-            .hasSize(1);
-    }
-
-    @Test
-    void shouldUpdateDependentStatusOnCompletion() {
-        // Given: Task B depends on Task A
-        TaskDTO taskA = createTask("A", 60, 1, null);
-        TaskDTO taskB = createTask("B", 60, 1, List.of(taskA.id()));
-
-        // When: Complete Task A
-        taskController.markCompleted(taskA.id(), LocalDateTime.now(), 1L);
-
-        // Then: Task B becomes in-progress
-        TaskDTO updatedB = taskController.getTaskById(taskB.id(), 1L);
-        assertThat(updatedB.status()).isEqualTo(TaskStatus.IN_PROGRESS);
-    }
-
-    @Test
-    void shouldRollbackOnTransactionFailure() {
-        // Test transaction rollback scenario
-    }
-}
-```
+WeekView: renders 7 columns starting Mon, disables prev button at -52, renders sub-task block with status chip. NotificationToast: stays visible ≥5000ms for reschedule, rejects shorter duration.
 
 ### E2E Tests
 
-```typescript
-describe('Smart Task Scheduling E2E', () => {
-  beforeEach(async () => {
-    await resetDatabase();
-    await loginAsTestUser();
-  });
-
-  test('Complete task flow with scheduling', async () => {
-    // Create tasks with dependencies
-    await createTask({ title: 'Setup', duration: 30, priority: 1 });
-    await createTask({ title: 'Development', duration: 120, priority: 2, prerequisites: ['Setup'] });
-    await createTask({ title: 'Testing', duration: 60, priority: 2, prerequisites: ['Development'] });
-
-    // Create time blocks
-    await createTimeBlock({ day: 'Monday', start: '09:00', end: '12:00' });
-    await createTimeBlock({ day: 'Monday', start: '13:00', end: '17:00' });
-
-    // Generate schedule
-    await clickGenerateSchedule();
-
-    // Verify schedule
-    await expectTaskScheduled('Setup', 'Monday 09:00');
-    await expectTaskScheduled('Development', 'Monday 09:30');
-    await expectTaskScheduled('Testing', 'Monday 11:30');
-
-    // Complete first task
-    await markTaskComplete('Setup');
-
-    // Verify rescheduling notification
-    await expectNotificationVisible('Tasks rescheduled', 5000);
-  });
-
-  test('Week view navigation and display', async () => {
-    // Navigate weeks
-    await clickNextWeek();
-    await expectWeekRange('2026-06-08', '2026-06-14');
-    
-    await clickPreviousWeek();
-    await expectWeekRange('2026-06-01', '2026-06-07');
-
-    // Verify navigation limits
-    await navigateWeeks(-53);
-    await expectNavigationDisabled('previous');
-  });
-
-  test('Month view task count and details', async () => {
-    // Create multiple tasks on same day
-    for (let i = 0; i < 5; i++) {
-      await createTask({ title: `Task ${i}`, duration: 30, priority: i + 1 });
-    }
-
-    // Verify task count badge
-    await expectTaskCountBadge('2026-06-01', '5');
-
-    // Click day for details
-    await clickDay('2026-06-01');
-    await expectModalVisible();
-    await expectTaskListInModal(5);
-  });
-});
-```
+Full flow: create task with tempId deps → create time blocks → generate schedule → verify topo order → complete early → check notification ≥5s → check reschedule. Week nav bounds. Month view count badge + detail drawer. Dependency dialog on delete. Data isolation.
 
 ### Performance Tests
 
 ```java
-class PerformanceTest {
-
-    @Test
-    void shouldGenerateScheduleWithinTimeLimit() {
-        // Given: 100 tasks with various dependencies
-        List<Task> tasks = createTasks(100);
-        List<TimeBlock> timeBlocks = createTimeBlocks(20);
-
-        // When
-        long start = System.currentTimeMillis();
-        ScheduleResult result = scheduler.generateSchedule(tasks, timeBlocks);
-        long duration = System.currentTimeMillis() - start;
-
-        // Then
-        assertThat(duration).isLessThan(2000); // < 2 seconds
-    }
-
-    @Test
-    void shouldHandleMaxTasksWithoutDegradation() {
-        // Benchmark with increasing task counts
-        for (int count : List.of(10, 50, 100)) {
-            long duration = measureScheduleGeneration(count);
-            assertThat(duration).isLessThan(2000);
-        }
-    }
-}
+void shouldGenerateScheduleWithinTimeLimit() { /* 100 chain-dep sub-tasks + 20 blocks, verify < 2s */ }
+void shouldHandleMaxSubTasksWithoutDegradation() { /* 10/50/100/500 sub-tasks, each < 2s */ }
 ```
 
-### Test Coverage Goals
-
-| Area | Target Coverage |
-|------|-----------------|
-| Scheduler Algorithm | 95% |
-| Dependency Validation | 100% |
-| Time Block Validation | 100% |
-| Service Layer | 90% |
-| Controller Layer | 85% |
-| Mapper Layer | 80% |
-| Frontend Components | 80% |
-| **Overall** | **85%** |
-
-### CI/CD Pipeline
-
-```yaml
-stages:
-  - lint
-  - test
-  - build
-  - deploy
-
-lint:
-  - frontend: eslint, prettier
-  - backend: checkstyle, spotbugs
-
-test:
-  - unit: mvn test, npm run test:unit
-  - integration: mvn verify -Pintegration
-  - e2e: npm run test:e2e
-  - coverage: enforce minimum 85%
-
-build:
-  - backend: mvn package
-  - frontend: npm run build
-
-deploy:
-  - docker build
-  - deploy to staging
-  - smoke tests
-  - deploy to production
-```
+### CI/CD: lint (eslint, checkstyle) → test (unit + integration + e2e + coverage≥85%) → build (mvn package, npm build) → deploy (docker → staging smoke tests → production).
 
 ---
 
 ## Technical Implementation Notes
 
-### Backend Implementation (MyBatis-Plus)
+### Backend (server)
+- MyBatis-Plus: `BaseMapper<T>`, `ServiceImpl<M,T>`, `@TableName`/`@TableId`/`@TableField`, `LambdaQueryWrapper`, `MetaObjectHandler` for auto timestamps, `PaginationInnerInterceptor`
+- `@Transactional(rollbackFor=Exception.class)` on all write operations
+- DTOs: Java records for request/response; never expose entities directly
 
-1. **ORM Framework**: Must use MyBatis-Plus as the data access framework. Spring Data JPA and native MyBatis are prohibited.
-2. **BaseMapper**: All Mapper interfaces must extend `com.baomidou.mybatisplus.core.mapper.BaseMapper<T>`.
-3. **Service Implementation**: All Service implementation classes must extend `com.baomidou.mybatisplus.extension.service.impl.ServiceImpl<M, T>`.
-4. **Entity Annotations**: Use MyBatis-Plus annotations for entity mapping:
-   - `@TableName` for table mapping
-   - `@TableId` for primary key configuration
-   - `@TableField` for field mapping
-5. **Pagination**: Use MyBatis-Plus pagination plugin `PaginationInnerInterceptor` for all paginated queries.
-6. **Auto Fill**: Implement `MetaObjectHandler` for automatic population of `created_at` and `updated_at` fields.
-7. **Query Wrapper**: Prefer `LambdaQueryWrapper` for type-safe query construction.
-8. **XML Mappers**: Custom SQL queries should be placed in XML mapper files under `resources/mapper/`.
+### Frontend (client)
+- Vue 3 `<script setup>`, Pinia, Axios with `withCredentials:true` (browser sends cookies; JS never reads tokens)
+- **Token storage: MANDATORY HttpOnly cookies only** — `localStorage`/`sessionStorage` PROHIBITED
+- Form validation: Vuelidate or native HTML5, mirrored by `@Valid`
+- Design tokens as CSS custom properties in `tokens.css`
+- Date utils: `date-fns` (not moment.js)
+- Vue `{{ }}` auto-escapes XSS; `v-html` prohibited
 
-### Project Directory Constraints
+### Security Implementation
+1. **Password**: BCryptPasswordEncoder wf ≥ 10
+2. **Access Token**: JWT (HS256/RS256), claims: `sub`(userId), `username`, `iat`, `exp`; ≤15min; HttpOnly cookie `ACCESS_TOKEN`; never returned in body
+3. **Refresh Token**: Opaque 256-bit random, HttpOnly cookie `REFRESH_TOKEN`, ≤7d, single-use (rotated), server-side store with BCrypt hash
+4. **JWT Filter**: `OncePerRequestFilter` before `UsernamePasswordAuthenticationFilter`; reads `ACCESS_TOKEN` cookie; `RefreshTokenFilter` transparently refreshes on expiry
+5. **Ownership Check**: `SecurityUtils.requireOwner()` or `@PreAuthorize` SpEL on every user-scoped endpoint
+6. **CORS**: client origin only, `Access-Control-Allow-Credentials: true`
+7. **CSRF**: Double-submit cookie pattern — `XSRF-TOKEN` cookie → `X-XSRF-TOKEN` header on mutating requests; exempt GET/HEAD/OPTIONS
+8. **SQL Injection**: Parameterized queries via MyBatis-Plus; no string concatenation
 
-- The backend code must reside in the `server/` directory.
-- The frontend code must reside in the `client/` directory.
-- These names are mandatory and must not be changed.
-
-### Build and Run Commands
-
+### Build & Run
 ```bash
-# Start backend
-cd server
-mvn spring-boot:run
-
-# Start frontend
-cd client
-npm install
-npm run dev
+# Backend
+cd server && mvn spring-boot:run
+# Frontend
+cd client && npm install && npm run dev
 ```
