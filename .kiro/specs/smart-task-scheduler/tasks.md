@@ -378,22 +378,24 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 ### Phase 5: Testing & Polish
 
 #### T5.1 — Server unit tests
-- **Status**: Pending
+- **Status**: In Progress
 - **Priority**: High
 - **Dependencies**: T3.5
 - **Estimate**: 6h
 - **References**: Design §Unit Tests (server)
 - **Description**: 80-100 unit tests covering: SchedulerService (topo order, priority, split, cross-day, unschedulable, cycle detection), SubTaskService (status propagation, revert, custom completion time), TimeBlockService (overlap reject, adjacent accept, duration validation), AuthService (BCrypt hashing, invalid credentials), delete strategy resolution. Coverage target: scheduler 95%, dependency validation 100%, service 90%.
 - **Acceptance**: All unit tests pass. Coverage thresholds met.
+- **Progress**: Test files created — `AuthServiceTest.java`, `TaskServiceTest.java`, `SubTaskServiceTest.java`, `TimeBlockServiceTest.java`, `SchedulerServiceTest.java`. Pending Maven test run and fix.
 
 #### T5.2 — Frontend unit tests
-- **Status**: Pending
+- **Status**: In Progress
 - **Priority**: Medium
 - **Dependencies**: T4.8
 - **Estimate**: 3h
 - **References**: Design §Frontend Unit Tests
 - **Description**: Vitest tests for WeekView (7 columns, Mon start, -52 nav bound, sub-task block rendering), MonthView (grid structure, count badge, detail drawer), NotificationToast (≥5000ms reschedule, shorter rejection), DependencyDialog (stage transitions). Coverage target: 80%.
 - **Acceptance**: All frontend tests pass.
+- **Progress**: Test files created — `notificationStore.test.js`, `NotificationToast.test.js`, `MonthView.test.js`, `WeekView.test.js`, `DependencyDialog.test.js`. Vitest configured (jsdom, vite.config.js). 30/41 tests passing. **`DependencyDialog.test.js` has 11 failures** — component rendering mismatch, needs fix.
 
 #### T5.3 — Integration tests
 - **Status**: Pending
