@@ -129,7 +129,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 ### Phase 1: Foundation
 
 #### T1.1 — Initialize Spring Boot server project
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: None
 - **Estimate**: 1h
@@ -138,7 +138,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: `mvn spring-boot:run` starts without errors
 
 #### T1.2 — Initialize Vue 3 client project
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: None
 - **Estimate**: 1h
@@ -147,7 +147,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: `npm run dev` starts without errors
 
 #### T1.3 — Create database schema (migrations)
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.1
 - **Estimate**: 2h
@@ -156,7 +156,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: All tables created with correct columns, FKs, and indexes
 
 #### T1.4 — User entity, mapper, and DTOs
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.3
 - **Estimate**: 1h
@@ -165,7 +165,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: UserMapper CRUD operations work against database
 
 #### T1.5 — Auth service: register and login
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.4
 - **Estimate**: 3h
@@ -174,7 +174,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Register rejects weak passwords with `WEAK_PASSWORD`. Login rejects invalid creds with `INVALID_CREDENTIALS`.
 
 #### T1.6 — JWT + Refresh Token flow
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.5
 - **Estimate**: 3h
@@ -185,7 +185,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 ### Phase 2: Core Domain
 
 #### T2.1 — Task entity, mapper, and service
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.4
 - **Estimate**: 3h
@@ -194,7 +194,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Full task CRUD works. Parent status propagates from sub-tasks.
 
 #### T2.2 — Sub-task entity, mapper, and service
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T2.1
 - **Estimate**: 2h
@@ -203,7 +203,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Marking sub-task complete updates dependent statuses. Reverting propagates correctly.
 
 #### T2.3 — Dependency management with cycle detection
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T2.2
 - **Estimate**: 2h
@@ -212,7 +212,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Adding circular dependency raises `CIRCULAR_DEPENDENCY`. Self-dependency raises `SELF_DEPENDENCY`.
 
 #### T2.4 — Time block entity, mapper, and service
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.4
 - **Estimate**: 3h
@@ -221,7 +221,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Overlapping blocks rejected with `TIME_BLOCK_OVERLAP` (409). Adjacent blocks allowed.
 
 #### T2.5 — Scheduler engine
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T2.3, T2.4
 - **Estimate**: 6h
@@ -237,7 +237,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Sub-tasks scheduled in topological order, priority respected, split across discrete slots if needed. Unschedulable sub-tasks reported.
 
 #### T2.6 — Rescheduling logic
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: Medium
 - **Dependencies**: T2.5
 - **Estimate**: 3h
@@ -248,7 +248,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 ### Phase 3: API & Security
 
 #### T3.1 — Auth REST endpoints
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.6
 - **Estimate**: 2h
@@ -257,7 +257,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Registration and login set cookies. Refresh returns 204 with new cookies. Logout clears cookies.
 
 #### T3.2 — Task REST endpoints
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T2.1-T2.3
 - **Estimate**: 2h
@@ -266,7 +266,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: All endpoints functional with proper ownership checks.
 
 #### T3.3 — Time block REST endpoints
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T2.4
 - **Estimate**: 1h
@@ -275,7 +275,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: All endpoints functional with overlap validation.
 
 #### T3.4 — Schedule REST endpoints
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T2.5-T2.6
 - **Estimate**: 1h
@@ -284,7 +284,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Schedule generation returns scheduled + unschedulable sub-tasks.
 
 #### T3.5 — Global exception handler
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T3.1
 - **Estimate**: 1h
@@ -293,7 +293,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Each error scenario returns correct HTTP status and error code.
 
 #### T3.6 — Security layer: JWT filter, ownership, CSRF, CORS
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.6
 - **Estimate**: 3h
@@ -304,7 +304,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 ### Phase 4: Frontend
 
 #### T4.1 — Pinia stores + Axios interceptor
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T1.2
 - **Estimate**: 2h
@@ -313,7 +313,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Stores manage state correctly. 401 triggers logout redirect.
 
 #### T4.2 — Auth views (login/register)
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T4.1
 - **Estimate**: 2h
@@ -322,16 +322,16 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Login and register flows work end-to-end. Validation errors displayed.
 
 #### T4.3 — Task management views
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
-- **Dependencies**: T4.1
+- **Dependencies**: T4.1, T4.8
 - **Estimate**: 4h
 - **References**: Design §TaskView; Design System §task-card, §subtask-row
 - **Description**: Task list page with `task-card` components. Task create/edit form with dynamic sub-task list (add/remove rows) and dependency selector using tempId references. Task detail page with sub-task list, status chips, complete/incomplete buttons with optional completion time input. Delete button opens `DependencyDialog` when dependents exist.
 - **Acceptance**: Full task CRUD with sub-tasks and dependencies. Delete dialog works with dependents.
 
 #### T4.4 — Time block management views
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T4.1
 - **Estimate**: 2h
@@ -340,7 +340,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Time block CRUD works. Overlap errors displayed.
 
 #### T4.5 — Week view calendar
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T4.1
 - **Estimate**: 6h
@@ -349,7 +349,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Week renders correctly. Navigation bounded at ±52. Current day highlighted.
 
 #### T4.6 — Month view calendar
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T4.1
 - **Estimate**: 4h
@@ -358,7 +358,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Month renders correctly. Day detail drawer works.
 
 #### T4.7 — Notification toast component
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: Medium
 - **Dependencies**: T4.1
 - **Estimate**: 1h
@@ -367,7 +367,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Reschedule notifications stay visible ≥5s. Shorter durations rejected.
 
 #### T4.8 — Dependency dialog component
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: Medium
 - **Dependencies**: T4.3
 - **Estimate**: 2h
