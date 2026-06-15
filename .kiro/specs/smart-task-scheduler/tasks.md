@@ -424,6 +424,15 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Description**: Configure pipeline stages: lint (eslint + checkstyle), test (unit + integration + e2e + coverage ≥85%), build (mvn package + npm build), deploy (docker → staging smoke → production).
 - **Acceptance**: Pipeline runs cleanly on push.
 
+#### T5.6 — UI 中文化
+- **Status**: Pending
+- **Priority**: Medium
+- **Dependencies**: T4.8
+- **Estimate**: 2h
+- **References**: Design §Design System
+- **Description**: 将所有前端页面的英文展示文本替换为中文。涉及 8 个 `.vue` 文件（LoginView、RegisterView、DashboardView、TasksView、TimeBlocksView、WeekView、MonthView、DependencyDialog）。仅替换 template 中的展示文本，不修改组件逻辑、CSS、HTML 结构。需同步更新测试文件中断言的英文字符串。
+- **Acceptance**: 所有页面 UI 文本为中文，测试通过。
+
 ## Notes
 
 - **TempId resolution**: The server resolves client-generated UUID v4 `tempId` → real `sub_task_id` inside the `createTask` transaction. All `SubTaskDependencyInput` references use `tempId` (not array indices) to avoid shift bugs when sub-tasks are reordered client-side.

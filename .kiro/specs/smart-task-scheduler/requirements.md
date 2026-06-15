@@ -170,6 +170,18 @@ The Smart Task Scheduling System (SmartTask) is a full-stack web application tha
 - Add optional completion time input in task completion UI
 - Add confirmation dialog for task deletion with dependency handling options
 
+### Requirement 9: Chinese Localization
+
+**User Story:** As a Chinese-speaking user, I want the entire user interface to be in Chinese, so that I can use the system in my native language.
+
+#### Acceptance Criteria
+
+1. THE System SHALL display all UI text in Chinese for the following views: Login, Register, Dashboard, Tasks, Time Blocks, Week View, Month View, and Dependency Dialog.
+2. WHEN the user navigates to any page, ALL visible labels, buttons, placeholders, error messages, and status indicators SHALL be in Chinese.
+3. THE System SHALL keep all functionality, layout, CSS styles, and component logic unchanged after localization.
+4. Brand name "SmartTask" SHALL remain in English.
+5. WHEN localization is complete, THE System SHALL pass all existing frontend tests (with test assertions updated to match Chinese text where applicable).
+
 ## Non-Functional Requirements
 
 - THE System SHALL support response times under 2 seconds for schedule generation
