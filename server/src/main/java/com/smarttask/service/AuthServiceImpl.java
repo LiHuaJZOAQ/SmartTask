@@ -7,6 +7,7 @@ import com.smarttask.exception.InvalidCredentialsException;
 import com.smarttask.exception.ResourceNotFoundException;
 import com.smarttask.exception.WeakPasswordException;
 import com.smarttask.mapper.UserMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserMapper userMapper;
     private final BCryptPasswordEncoder passwordEncoder;
 
+    @Autowired
     public AuthServiceImpl(UserMapper userMapper, BCryptPasswordEncoder passwordEncoder) {
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
