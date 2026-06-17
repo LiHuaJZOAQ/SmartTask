@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+    sql:
+      init:
+        schema-locations: classpath:schema.sql
+        mode: always
+  sql:
+    init:
+      schema-locations: classpath:schema.sql
+      mode: always
+
+jwt:
+  secret: test-secret-key-that-is-at-least-256-bits-long-for-hmac-sha-algorithm-1234567890
+  access-token-validity: 900000
+  refresh-token-validity: 604800000
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.smarttask.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
