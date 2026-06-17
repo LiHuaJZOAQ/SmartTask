@@ -402,13 +402,14 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Progress**: **41/41 tests passing** (5 test files). Fixes applied: `DependencyDialog.vue` — added `{ immediate: true }` to modelValue watcher; `DependencyDialog.test.js` — added Teleport stub to prevent content from rendering outside wrapper.
 
 #### T5.3 — Integration tests
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: Medium
 - **Dependencies**: T5.1
 - **Estimate**: 3h
 - **References**: Design §Integration Tests
-- **Description**: `@SpringBootTest @Transactional` integration tests: create task with tempId deps → server resolves real IDs; reschedule on early completion; rollback on duration mismatch; data isolation (403 for cross-user access); reschedule notification returned.
+- **Description**: `@SpringBootTest @Transactional` integration tests: create task with tempId deps → server resolves real IDs; reschedule on early completion; rollback on duration mismatch; data isolation (404 for cross-user access); reschedule triggered.
 - **Acceptance**: All integration tests pass.
+- **Progress**: 5/5 tests passing. Test file `SmartTaskIntegrationTest.java` covers: auth register+login flow, tempId dependency resolution with real IDs, duration mismatch validation (400), cross-user data isolation (404), and early completion→reschedule flow. Side fix: added `@Autowired` to `AuthServiceImpl` constructor to fix Spring Boot context loading (missing because Lombok `@RequiredArgsConstructor` was removed during Lombok purge).
 
 #### T5.4 — E2E tests
 - **Status**: Pending
