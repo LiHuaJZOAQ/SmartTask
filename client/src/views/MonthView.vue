@@ -3,26 +3,26 @@
     <nav class="top-nav">
       <div class="top-nav-brand">SmartTask</div>
       <div class="top-nav-links">
-        <router-link to="/">Dashboard</router-link>
-        <router-link to="/tasks">Tasks</router-link>
-        <router-link to="/timeblocks">Time Blocks</router-link>
-        <router-link to="/week">Week</router-link>
-        <router-link to="/month" class="active">Month</router-link>
+        <router-link to="/">仪表盘</router-link>
+        <router-link to="/tasks">任务</router-link>
+        <router-link to="/timeblocks">时间块</router-link>
+        <router-link to="/week">周视图</router-link>
+        <router-link to="/month" class="active">月视图</router-link>
       </div>
       <div class="top-nav-user">
         <span>{{ authStore.user?.username }}</span>
-        <button @click="handleLogout" class="btn btn-secondary">Logout</button>
+        <button @click="handleLogout" class="btn btn-secondary">退出登录</button>
       </div>
     </nav>
 
     <main class="month-content">
       <div class="month-navigation">
-        <button class="btn btn-secondary" @click="navigateMonth(-1)">&larr; Prev</button>
+        <button class="btn btn-secondary" @click="navigateMonth(-1)">&larr; 上月</button>
         <h2>{{ monthLabel }}</h2>
-        <button class="btn btn-secondary" @click="navigateMonth(1)">Next &rarr;</button>
+        <button class="btn btn-secondary" @click="navigateMonth(1)">下月 &rarr;</button>
       </div>
 
-      <div v-if="loading" class="loading">Loading...</div>
+      <div v-if="loading" class="loading">加载中...</div>
 
       <div class="month-grid">
         <div v-for="dayName in dayNames" :key="dayName" class="month-grid-header">
@@ -63,7 +63,7 @@
               <button class="btn btn-sm btn-secondary" @click="showDrawer = false">&times;</button>
             </div>
             <div class="drawer-body">
-              <div v-if="!dayDetailTasks.length" class="empty-state">No tasks for this day.</div>
+              <div v-if="!dayDetailTasks.length" class="empty-state">当日暂无任务。</div>
               <div v-for="task in dayDetailTasks" :key="task.id" class="drawer-task-item">
                 <div class="drawer-task-title">{{ task.subTaskTitle }}</div>
                 <div class="drawer-task-parent">{{ task.parentTaskTitle }}</div>
@@ -102,7 +102,7 @@ const showDrawer = ref(false)
 const selectedDateLabel = ref('')
 const dayDetailTasks = ref([])
 
-const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const dayNames = ['一', '二', '三', '四', '五', '六', '日']
 
 const currentMonth = computed(() => {
   const base = new Date()

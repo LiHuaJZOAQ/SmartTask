@@ -1,30 +1,30 @@
 <template>
   <div class="auth-container">
     <div class="auth-card">
-      <h1 class="auth-title">Welcome Back</h1>
-      <p class="auth-subtitle">Sign in to your SmartTask account</p>
+      <h1 class="auth-title">欢迎回来</h1>
+      <p class="auth-subtitle">登录您的 SmartTask 账户</p>
       
       <form @submit.prevent="handleLogin" class="auth-form">
         <div class="form-group">
-          <label for="usernameOrEmail">Username or Email</label>
+          <label for="usernameOrEmail">用户名或邮箱</label>
           <input 
             id="usernameOrEmail"
             v-model="form.usernameOrEmail"
             type="text" 
             class="text-input"
-            placeholder="Enter username or email"
+            placeholder="请输入用户名或邮箱"
             required
           />
         </div>
         
         <div class="form-group">
-          <label for="password">Password</label>
+          <label for="password">密码</label>
           <input 
             id="password"
             v-model="form.password"
             type="password" 
             class="text-input"
-            placeholder="Enter password"
+            placeholder="请输入密码"
             required
           />
         </div>
@@ -32,13 +32,13 @@
         <div v-if="error" class="error-message">{{ error }}</div>
         
         <button type="submit" class="btn btn-primary auth-button" :disabled="loading">
-          {{ loading ? 'Signing in...' : 'Sign In' }}
+          {{ loading ? '登录中...' : '登录' }}
         </button>
       </form>
       
       <p class="auth-switch">
-        Don't have an account? 
-        <router-link to="/register">Register</router-link>
+        还没有账户？ 
+        <router-link to="/register">注册</router-link>
       </p>
     </div>
   </div>
@@ -68,7 +68,7 @@ async function handleLogin() {
     await authStore.login(form.usernameOrEmail, form.password)
     router.push('/')
   } catch (err) {
-    error.value = err.response?.data?.message || 'Login failed. Please try again.'
+    error.value = err.response?.data?.message || '登录失败，请重试'
   } finally {
     loading.value = false
   }

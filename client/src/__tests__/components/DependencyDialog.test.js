@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import DependencyDialog from '@/components/DependencyDialog.vue'
 
+const TeleportStub = { template: '<div><slot/></div>' }
+
 const mockAffected = [
   {
     id: 1,
@@ -30,6 +32,9 @@ describe('DependencyDialog', () => {
         affected: mockAffected,
         deletedTitle: 'Sub-task A',
         ...props
+      },
+      global: {
+        stubs: { Teleport: TeleportStub }
       }
     })
   }
@@ -40,6 +45,9 @@ describe('DependencyDialog', () => {
         modelValue: false,
         affected: mockAffected,
         deletedTitle: 'Sub-task A'
+      },
+      global: {
+        stubs: { Teleport: TeleportStub }
       }
     })
     expect(wrapper.find('.dialog-overlay').exists()).toBe(false)
@@ -59,23 +67,23 @@ describe('DependencyDialog', () => {
   it('should select reassign strategy by default', () => {
     const wrapper = createWrapper()
     const selected = wrapper.find('.strategy-option.selected')
-    expect(selected.text()).toContain('Reassign prerequisites')
+    expect(selected.text()).toContain('重新分配前置条件')
   })
 
   it('should show dependent count in subtitle', () => {
     const wrapper = createWrapper()
-    expect(wrapper.text()).toContain('2 dependent sub-tasks')
+    expect(wrapper.text()).toContain('2 个依赖子任务')
   })
 
   it('should show singular dependent count', () => {
     const wrapper = createWrapper({ affected: [mockAffected[0]] })
-    expect(wrapper.text()).toContain('1 dependent sub-task')
+    expect(wrapper.text()).toContain('1 个依赖子任务')
   })
 
   it('should switch to reassign stage on Next click', async () => {
     const wrapper = createWrapper()
     await wrapper.find('.btn-primary').trigger('click')
-    expect(wrapper.text()).toContain('Select new prerequisites')
+    expect(wrapper.text()).toContain('请为每个依赖子任务选择新的前置条件')
     expect(wrapper.findAll('.reassign-item')).toHaveLength(2)
   })
 
@@ -90,7 +98,7 @@ describe('DependencyDialog', () => {
   it('should emit resolve with remove-prereq when confirm clicked', async () => {
     const wrapper = createWrapper()
     await wrapper.findAll('.strategy-option')[1].trigger('click')
-    await wrapper.findAll('button').filter(w => w.text().includes('Confirm'))[0].trigger('click')
+    await wrapper.findAll('button').filter(w => w.text().includes('确认'))[0].trigger('click')
     const resolveCalls = wrapper.emitted('resolve')
     expect(resolveCalls).toHaveLength(1)
     expect(resolveCalls[0][0]).toEqual({ strategy: 'remove-prereq' })
@@ -99,8 +107,8 @@ describe('DependencyDialog', () => {
   it('should go back from reassign to strategy stage', async () => {
     const wrapper = createWrapper()
     await wrapper.find('.btn-primary').trigger('click')
-    expect(wrapper.text()).toContain('Select new prerequisites')
-    await wrapper.findAll('button').filter(w => w.text() === 'Back')[0].trigger('click')
+    expect(wrapper.text()).toContain('请为每个依赖子任务选择新的前置条件')
+    await wrapper.findAll('button').filter(w => w.text() === '返回')[0].trigger('click')
     expect(wrapper.findAll('.strategy-option')).toHaveLength(3)
   })
 
@@ -108,13 +116,13 @@ describe('DependencyDialog', () => {
     const wrapper = createWrapper()
     await wrapper.find('.btn-primary').trigger('click')
     const items = wrapper.findAll('.reassign-item')
-    expect(items[1].text()).toContain('No available candidates')
+    expect(items[1].text()).toContain('无可用候选项')
   })
 
   it('should emit reassignments from reassign stage', async () => {
     const wrapper = createWrapper()
     await wrapper.find('.btn-primary').trigger('click')
-    const confirmBtn = wrapper.findAll('button').filter(w => w.text() === 'Confirm & Delete')[0]
+    const confirmBtn = wrapper.findAll('button').filter(w => w.text() === '确认删除')[0]
     await confirmBtn.trigger('click')
     const resolveCalls = wrapper.emitted('resolve')
     expect(resolveCalls).toHaveLength(1)

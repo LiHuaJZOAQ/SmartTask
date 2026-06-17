@@ -3,31 +3,31 @@
     <nav class="top-nav">
       <div class="top-nav-brand">SmartTask</div>
       <div class="top-nav-links">
-        <router-link to="/">Dashboard</router-link>
-        <router-link to="/tasks">Tasks</router-link>
-        <router-link to="/timeblocks" class="active">Time Blocks</router-link>
-        <router-link to="/week">Week</router-link>
-        <router-link to="/month">Month</router-link>
+        <router-link to="/">仪表盘</router-link>
+        <router-link to="/tasks">任务</router-link>
+        <router-link to="/timeblocks" class="active">时间块</router-link>
+        <router-link to="/week">周视图</router-link>
+        <router-link to="/month">月视图</router-link>
       </div>
       <div class="top-nav-user">
         <span>{{ authStore.user?.username }}</span>
-        <button @click="handleLogout" class="btn btn-secondary">Logout</button>
+        <button @click="handleLogout" class="btn btn-secondary">退出登录</button>
       </div>
     </nav>
 
     <main class="timeblocks-content">
       <div class="timeblocks-header">
-        <h1>Time Blocks</h1>
-        <button class="btn btn-primary" @click="openCreateForm">+ New Block</button>
+        <h1>时间块</h1>
+        <button class="btn btn-primary" @click="openCreateForm">+ 新建时间块</button>
       </div>
 
-      <div v-if="loading" class="loading">Loading...</div>
+      <div v-if="loading" class="loading">加载中...</div>
 
       <div class="timeblocks-layout">
         <div class="timeblocks-list">
-          <h2>All Blocks</h2>
+          <h2>所有时间块</h2>
           <div v-if="!loading && !timeBlocks.length" class="empty-state">
-            <p>No time blocks yet. Create recurring or one-time blocks.</p>
+            <p>暂无时间块，创建周期性或一次性时间块。</p>
           </div>
           <div v-for="block in timeBlocks" :key="block.id" class="timeblock-card">
             <div class="timeblock-info">
@@ -38,27 +38,27 @@
               <span class="timeblock-duration">{{ block.duration }}min</span>
             </div>
             <div class="timeblock-actions">
-              <button class="btn btn-sm btn-secondary" @click="openEditForm(block)">Edit</button>
-              <button class="btn btn-sm btn-secondary btn-danger" @click="handleDelete(block)">Delete</button>
+              <button class="btn btn-sm btn-secondary" @click="openEditForm(block)">编辑</button>
+              <button class="btn btn-sm btn-secondary btn-danger" @click="handleDelete(block)">删除</button>
             </div>
           </div>
         </div>
 
         <div class="weekly-overview">
-          <h2>Weekly Overview</h2>
+          <h2>每周概览</h2>
           <div class="week-navigation">
             <button class="btn btn-sm btn-secondary" @click="prevWeek">&larr;</button>
             <span class="week-label">{{ weekStartLabel }} - {{ weekEndLabel }}</span>
             <button class="btn btn-sm btn-secondary" @click="nextWeek">&rarr;</button>
           </div>
           <div v-if="!weeklyBlocks.length" class="empty-state">
-            <p>No blocks for this week.</p>
+            <p>本周暂无时间块。</p>
           </div>
           <div v-for="(blocks, day) in weeklyGrouped" :key="day" class="weekly-day-group">
             <div class="weekly-day-header">{{ day }}</div>
             <div v-for="block in blocks" :key="block.id" class="weekly-block-item">
               <span class="weekly-block-time">{{ block.startTime }} - {{ block.endTime }}</span>
-              <span class="weekly-block-type" v-if="block.type === 'recurring'">(recurring)</span>
+              <span class="weekly-block-type" v-if="block.type === 'recurring'">（周期性）</span>
             </div>
           </div>
         </div>
@@ -66,47 +66,47 @@
 
       <div v-if="showForm" class="form-overlay" @click.self="closeForm">
         <div class="form-modal">
-          <h2>{{ editingBlock ? 'Edit Time Block' : 'New Time Block' }}</h2>
+          <h2>{{ editingBlock ? '编辑时间块' : '新建时间块' }}</h2>
 
           <div class="form-group">
-            <label>Type</label>
+            <label>类型</label>
             <div class="type-toggle">
               <button
                 :class="['btn', form.type === 'recurring' ? 'btn-primary' : 'btn-secondary']"
                 @click="form.type = 'recurring'"
-              >Recurring</button>
+              >周期性</button>
               <button
                 :class="['btn', form.type === 'one-time' ? 'btn-primary' : 'btn-secondary']"
                 @click="form.type = 'one-time'"
-              >One-time</button>
+              >一次性</button>
             </div>
           </div>
 
           <div v-if="form.type === 'recurring'" class="form-group">
-            <label>Day of Week</label>
+            <label>星期</label>
             <select v-model="form.dayOfWeek" class="text-input">
-              <option :value="1">Monday</option>
-              <option :value="2">Tuesday</option>
-              <option :value="3">Wednesday</option>
-              <option :value="4">Thursday</option>
-              <option :value="5">Friday</option>
-              <option :value="6">Saturday</option>
-              <option :value="7">Sunday</option>
+              <option :value="1">星期一</option>
+              <option :value="2">星期二</option>
+              <option :value="3">星期三</option>
+              <option :value="4">星期四</option>
+              <option :value="5">星期五</option>
+              <option :value="6">星期六</option>
+              <option :value="7">星期日</option>
             </select>
           </div>
 
           <div v-if="form.type === 'one-time'" class="form-group">
-            <label>Date</label>
+            <label>日期</label>
             <input v-model="form.date" type="date" class="text-input" />
           </div>
 
           <div class="form-row">
             <div class="form-group">
-              <label>Start Time</label>
+              <label>开始时间</label>
               <input v-model="form.startTime" type="time" class="text-input" />
             </div>
             <div class="form-group">
-              <label>End Time</label>
+              <label>结束时间</label>
               <input v-model="form.endTime" type="time" class="text-input" />
             </div>
           </div>
@@ -114,9 +114,9 @@
           <div v-if="formError" class="error-message">{{ formError }}</div>
 
           <div class="form-actions">
-            <button class="btn btn-secondary" @click="closeForm">Cancel</button>
+            <button class="btn btn-secondary" @click="closeForm">取消</button>
             <button class="btn btn-primary" @click="saveBlock" :disabled="saving">
-              {{ saving ? 'Saving...' : editingBlock ? 'Update' : 'Create' }}
+              {{ saving ? '保存中...' : editingBlock ? '更新' : '创建' }}
             </button>
           </div>
         </div>
@@ -147,7 +147,7 @@ const saving = ref(false)
 const formError = ref('')
 const weekOffset = ref(0)
 
-const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const DAY_NAMES = ['', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日']
 
 const form = reactive({
   type: 'recurring',
@@ -238,11 +238,11 @@ function closeForm() {
 
 async function saveBlock() {
   if (!form.startTime || !form.endTime) {
-    formError.value = 'Start and end times are required'
+    formError.value = '请输入开始和结束时间'
     return
   }
   if (form.startTime >= form.endTime) {
-    formError.value = 'End time must be after start time'
+    formError.value = '结束时间必须在开始时间之后'
     return
   }
 
@@ -252,22 +252,22 @@ async function saveBlock() {
   try {
     if (editingBlock.value) {
       await timeBlockStore.updateTimeBlock(editingBlock.value.id, form.startTime, form.endTime)
-      notificationStore.show('Time block updated', 'success')
+      notificationStore.show('时间块已更新', 'success')
     } else if (form.type === 'recurring') {
       await timeBlockStore.createRecurring(form.dayOfWeek, form.startTime, form.endTime)
-      notificationStore.show('Recurring block created', 'success')
+      notificationStore.show('周期性时间块已创建', 'success')
     } else {
       if (!form.date) {
-        formError.value = 'Date is required for one-time blocks'
+        formError.value = '一次性时间块需要选择日期'
         saving.value = false
         return
       }
       await timeBlockStore.createOneTime(form.date, form.startTime, form.endTime)
-      notificationStore.show('One-time block created', 'success')
+      notificationStore.show('一次性时间块已创建', 'success')
     }
     closeForm()
   } catch (err) {
-    formError.value = err.response?.data?.message || 'Failed to save time block'
+    formError.value = err.response?.data?.message || '保存时间块失败'
   } finally {
     saving.value = false
   }
@@ -276,9 +276,9 @@ async function saveBlock() {
 async function handleDelete(block) {
   try {
     await timeBlockStore.deleteTimeBlock(block.id)
-    notificationStore.show('Time block deleted', 'success')
+    notificationStore.show('时间块已删除', 'success')
   } catch (err) {
-    notificationStore.show(err.response?.data?.message || 'Failed to delete time block', 'error')
+    notificationStore.show(err.response?.data?.message || '删除时间块失败', 'error')
   }
 }
 

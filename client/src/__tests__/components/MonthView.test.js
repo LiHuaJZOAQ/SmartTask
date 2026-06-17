@@ -51,8 +51,8 @@ describe('MonthView', () => {
     await flushPromises()
     const headers = wrapper.findAll('.month-grid-header')
     expect(headers).toHaveLength(7)
-    expect(headers[0].text()).toBe('Mon')
-    expect(headers[6].text()).toBe('Sun')
+    expect(headers[0].text()).toBe('一')
+    expect(headers[6].text()).toBe('日')
   })
 
   it('should render day cells with task badges', async () => {

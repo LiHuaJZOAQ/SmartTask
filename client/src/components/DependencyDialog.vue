@@ -3,10 +3,10 @@
     <div v-if="visible" class="dialog-overlay" @click.self="handleCancel">
       <div class="dialog-modal">
         <div class="dialog-header">
-          <h2>Delete "{{ deletedTitle }}"</h2>
+          <h2>删除 "{{ deletedTitle }}"</h2>
           <p class="dialog-subtitle">
-            This task/sub-task is a prerequisite for {{ dependentCount }} dependent sub-task{{ dependentCount > 1 ? 's' : '' }}.
-            Choose how to handle them.
+            此任务/子任务是 {{ dependentCount }} 个依赖子任务{{ dependentCount > 1 ? 's' : '' }}。
+            请选择处理方式。
           </p>
         </div>
 
@@ -16,8 +16,8 @@
               <div class="radio-circle" :class="{ checked: strategy === 'reassign' }"></div>
             </div>
             <div class="option-content">
-              <h3>Reassign prerequisites (Recommended)</h3>
-              <p>Select new prerequisite sub-tasks for each affected dependent.</p>
+              <h3>重新分配前置条件（推荐）</h3>
+              <p>为每个受影响的依赖子任务选择新的前置条件。</p>
             </div>
           </div>
 
@@ -26,8 +26,8 @@
               <div class="radio-circle" :class="{ checked: strategy === 'remove-prereq' }"></div>
             </div>
             <div class="option-content">
-              <h3>Remove as prerequisite</h3>
-              <p>Remove this sub-task as a prerequisite for all dependents. Dependents with no other prerequisites will become ready.</p>
+              <h3>取消前置条件</h3>
+              <p>移除此子任务作为所有依赖任务的前置条件。没有其他前置条件的依赖子任务将变为就绪状态。</p>
             </div>
           </div>
 
@@ -36,18 +36,18 @@
               <div class="radio-circle" :class="{ checked: strategy === 'cancel' }"></div>
             </div>
             <div class="option-content">
-              <h3>Cancel deletion</h3>
-              <p>Keep everything unchanged and cancel the deletion.</p>
+              <h3>取消删除</h3>
+              <p>保持所有状态不变并取消删除。</p>
             </div>
           </div>
         </div>
 
         <div v-if="stage === 'reassign'" class="dialog-body">
-          <p class="reassign-intro">Select new prerequisites for each dependent sub-task:</p>
+          <p class="reassign-intro">请为每个依赖子任务选择新的前置条件：</p>
           <div v-for="dep in affected" :key="dep.id" class="reassign-item">
             <div class="reassign-item-header">
               <strong>{{ dep.title }}</strong>
-              <span class="reassign-parent">(from: {{ dep.parentTaskTitle }})</span>
+              <span class="reassign-parent">（来自：{{ dep.parentTaskTitle }}）</span>
             </div>
             <div class="reassign-candidates">
               <label
@@ -64,7 +64,7 @@
                 {{ candidate.title }}
               </label>
               <p v-if="!dep.availablePrereqCandidates.length" class="no-candidates">
-                No available candidates
+                无可用候选项
               </p>
             </div>
           </div>
@@ -72,19 +72,19 @@
 
         <div class="dialog-footer">
           <button v-if="stage === 'strategy'" class="btn btn-secondary" @click="handleCancel">
-            Cancel
+            取消
           </button>
           <button v-if="stage === 'strategy' && strategy === 'reassign'" class="btn btn-primary" @click="goToReassign">
-            Next
+            下一步
           </button>
           <button v-if="stage === 'strategy' && strategy !== 'reassign'" class="btn btn-primary" @click="confirmStrategy">
-            {{ strategy === 'cancel' ? 'Cancel Deletion' : 'Confirm Removal' }}
+            {{ strategy === 'cancel' ? '取消删除' : '确认移除' }}
           </button>
           <button v-if="stage === 'reassign'" class="btn btn-secondary" @click="stage = 'strategy'">
-            Back
+            返回
           </button>
           <button v-if="stage === 'reassign'" class="btn btn-primary" @click="confirmReassign">
-            Confirm & Delete
+            确认删除
           </button>
         </div>
       </div>
@@ -119,7 +119,7 @@ watch(() => props.modelValue, (val) => {
       reassignments[dep.id] = []
     })
   }
-})
+}, { immediate: true })
 
 function goToReassign() {
   stage.value = 'reassign'

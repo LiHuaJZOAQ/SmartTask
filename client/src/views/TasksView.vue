@@ -3,28 +3,28 @@
     <nav class="top-nav">
       <div class="top-nav-brand">SmartTask</div>
       <div class="top-nav-links">
-        <router-link to="/">Dashboard</router-link>
-        <router-link to="/tasks" class="active">Tasks</router-link>
-        <router-link to="/timeblocks">Time Blocks</router-link>
-        <router-link to="/week">Week</router-link>
-        <router-link to="/month">Month</router-link>
+        <router-link to="/">仪表盘</router-link>
+        <router-link to="/tasks" class="active">任务</router-link>
+        <router-link to="/timeblocks">时间块</router-link>
+        <router-link to="/week">周视图</router-link>
+        <router-link to="/month">月视图</router-link>
       </div>
       <div class="top-nav-user">
         <span>{{ authStore.user?.username }}</span>
-        <button @click="handleLogout" class="btn btn-secondary">Logout</button>
+        <button @click="handleLogout" class="btn btn-secondary">退出登录</button>
       </div>
     </nav>
 
     <main class="tasks-content">
       <div class="tasks-header">
-        <h1>Tasks</h1>
-        <button class="btn btn-primary" @click="openCreateForm">+ New Task</button>
+        <h1>任务</h1>
+        <button class="btn btn-primary" @click="openCreateForm">+ 新建任务</button>
       </div>
 
-      <div v-if="loading" class="loading">Loading...</div>
+      <div v-if="loading" class="loading">加载中...</div>
 
       <div v-if="!loading && !tasks.length" class="empty-state">
-        <p>No tasks yet. Create your first task to get started.</p>
+        <p>暂无任务，创建您的第一个任务开始使用。</p>
       </div>
 
       <div v-for="task in tasks" :key="task.id" class="task-card" :class="{ expanded: expandedTaskId === task.id }">
@@ -34,9 +34,9 @@
             <span :class="['status-chip', task.status]">{{ task.status }}</span>
           </div>
           <div class="task-card-meta">
-            <span>Priority: {{ task.priority }}</span>
+            <span>优先级：{{ task.priority }}</span>
             <span>{{ task.estimatedDuration }}min</span>
-            <span v-if="task.subTasks">{{ task.subTasks.length }} sub-tasks</span>
+            <span v-if="task.subTasks">{{ task.subTasks.length }} 个子任务</span>
           </div>
         </div>
 
@@ -44,14 +44,14 @@
           <p v-if="task.description" class="task-description">{{ task.description }}</p>
 
           <div class="sub-tasks-section">
-            <h4>Sub-tasks</h4>
+            <h4>子任务</h4>
             <div v-for="st in task.subTasks" :key="st.id" class="subtask-row">
               <div class="subtask-info">
                 <span :class="['status-chip', st.status]">{{ st.status }}</span>
                 <span class="subtask-title">{{ st.title }}</span>
                 <span class="subtask-duration">{{ st.estimatedDuration }}min</span>
                 <span v-if="st.prerequisiteSubTaskIds?.length" class="subtask-deps">
-                  Depends on: {{ getPrereqNames(st.prerequisiteSubTaskIds, task.subTasks) }}
+                  依赖：{{ getPrereqNames(st.prerequisiteSubTaskIds, task.subTasks) }}
                 </span>
               </div>
               <div class="subtask-actions">
@@ -59,56 +59,56 @@
                   v-if="st.status !== 'completed'"
                   class="btn btn-sm btn-primary"
                   @click="handleComplete(task.id, st.id)"
-                >Complete</button>
+                >完成</button>
                 <button
                   v-if="st.status === 'completed'"
                   class="btn btn-sm btn-secondary"
                   @click="handleIncomplete(task.id, st.id)"
-                >Revert</button>
+                >撤销</button>
               </div>
             </div>
           </div>
 
           <div class="task-card-actions">
-            <button class="btn btn-sm btn-secondary" @click="openEditForm(task)">Edit</button>
-            <button class="btn btn-sm btn-secondary btn-danger" @click="handleDelete(task)">Delete</button>
+            <button class="btn btn-sm btn-secondary" @click="openEditForm(task)">编辑</button>
+            <button class="btn btn-sm btn-secondary btn-danger" @click="handleDelete(task)">删除</button>
           </div>
         </div>
       </div>
 
       <div v-if="showForm" class="form-overlay" @click.self="closeForm">
         <div class="form-modal">
-          <h2>{{ editingTask ? 'Edit Task' : 'New Task' }}</h2>
+          <h2>{{ editingTask ? '编辑任务' : '新建任务' }}</h2>
 
           <div class="form-group">
-            <label>Title</label>
+            <label>标题</label>
             <input v-model="form.title" class="text-input" maxlength="200" />
           </div>
 
           <div class="form-group">
-            <label>Description</label>
+            <label>描述</label>
             <textarea v-model="form.description" class="text-input" rows="3" maxlength="2000"></textarea>
           </div>
 
           <div class="form-row">
             <div class="form-group">
-              <label>Duration (min)</label>
+              <label>时长（分钟）</label>
               <input v-model.number="form.estimatedDuration" type="number" class="text-input" min="1" max="1140" />
             </div>
             <div class="form-group">
-              <label>Priority (1-5)</label>
+              <label>优先级（1-5）</label>
               <input v-model.number="form.priority" type="number" class="text-input" min="1" max="5" />
             </div>
           </div>
 
           <div class="form-section">
             <div class="form-section-header">
-              <h4>Sub-tasks</h4>
-              <button class="btn btn-sm btn-secondary" @click="addSubTask">+ Add</button>
+            <h4>子任务</h4>
+              <button class="btn btn-sm btn-secondary" @click="addSubTask">+ 添加</button>
             </div>
             <div v-for="(st, i) in form.subTasks" :key="st.tempId" class="subtask-form-row">
-              <input v-model="st.title" class="text-input" placeholder="Title" />
-              <input v-model.number="st.estimatedDuration" type="number" class="text-input duration-input" placeholder="min" min="1" />
+              <input v-model="st.title" class="text-input" placeholder="标题" />
+              <input v-model.number="st.estimatedDuration" type="number" class="text-input duration-input" placeholder="分钟" min="1" />
               <input v-model.number="st.priority" type="number" class="text-input priority-input" placeholder="P" min="1" max="5" />
               <button class="btn btn-sm btn-danger-icon" @click="removeSubTask(i)">&times;</button>
             </div>
@@ -116,17 +116,17 @@
 
           <div class="form-section">
             <div class="form-section-header">
-              <h4>Dependencies</h4>
-              <button class="btn btn-sm btn-secondary" @click="addDependency">+ Add</button>
+              <h4>依赖关系</h4>
+              <button class="btn btn-sm btn-secondary" @click="addDependency">+ 添加</button>
             </div>
             <div v-for="(dep, i) in form.dependencies" :key="i" class="dep-form-row">
               <select v-model="dep.subTaskTempId" class="text-input">
-                <option value="">Select sub-task...</option>
+                <option value="">选择子任务...</option>
                 <option v-for="st in form.subTasks" :key="st.tempId" :value="st.tempId">{{ st.title }}</option>
               </select>
-              <span class="dep-arrow">depends on</span>
+              <span class="dep-arrow">依赖于</span>
               <select v-model="dep.prereqSubTaskTempId" class="text-input">
-                <option value="">Select prerequisite...</option>
+                <option value="">选择前置条件...</option>
                 <option v-for="st in form.subTasks" :key="st.tempId" :value="st.tempId" :disabled="st.tempId === dep.subTaskTempId">{{ st.title }}</option>
               </select>
               <button class="btn btn-sm btn-danger-icon" @click="form.dependencies.splice(i, 1)">&times;</button>
@@ -136,9 +136,9 @@
           <div v-if="formError" class="error-message">{{ formError }}</div>
 
           <div class="form-actions">
-            <button class="btn btn-secondary" @click="closeForm">Cancel</button>
+            <button class="btn btn-secondary" @click="closeForm">取消</button>
             <button class="btn btn-primary" @click="saveTask" :disabled="saving">
-              {{ saving ? 'Saving...' : editingTask ? 'Update Task' : 'Create Task' }}
+              {{ saving ? '保存中...' : editingTask ? '更新任务' : '创建任务' }}
             </button>
           </div>
         </div>
@@ -271,16 +271,16 @@ function closeForm() {
 
 async function saveTask() {
   if (!form.title.trim()) {
-    formError.value = 'Title is required'
+    formError.value = '请输入标题'
     return
   }
   if (!form.subTasks.length) {
-    formError.value = 'At least one sub-task is required'
+    formError.value = '至少需要一个子任务'
     return
   }
   for (const st of form.subTasks) {
     if (!st.title.trim()) {
-      formError.value = 'All sub-tasks must have a title'
+      formError.value = '所有子任务都必须有标题'
       return
     }
   }
@@ -308,14 +308,14 @@ async function saveTask() {
 
     if (editingTask.value) {
       await taskStore.updateTask(editingTask.value.id, payload)
-      notificationStore.show('Task updated successfully', 'success')
+      notificationStore.show('任务更新成功', 'success')
     } else {
       await taskStore.createTask(payload)
-      notificationStore.show('Task created successfully', 'success')
+      notificationStore.show('任务创建成功', 'success')
     }
     closeForm()
   } catch (err) {
-    formError.value = err.response?.data?.message || 'Failed to save task'
+    formError.value = err.response?.data?.message || '保存任务失败'
   } finally {
     saving.value = false
   }
@@ -355,28 +355,28 @@ async function onDeleteResolve(resolution) {
 async function confirmDelete(task, options) {
   try {
     await taskStore.deleteTask(task.id)
-    notificationStore.show('Task deleted successfully', 'success')
+    notificationStore.show('任务删除成功', 'success')
     expandedTaskId.value = null
   } catch (err) {
-    notificationStore.show(err.response?.data?.message || 'Failed to delete task', 'error')
+    notificationStore.show(err.response?.data?.message || '删除任务失败', 'error')
   }
 }
 
 async function handleComplete(taskId, subTaskId) {
   try {
     await taskStore.markSubTaskCompleted(taskId, subTaskId)
-    notificationStore.show('Sub-task completed', 'success')
+    notificationStore.show('子任务已完成', 'success')
   } catch (err) {
-    notificationStore.show(err.response?.data?.message || 'Failed to complete sub-task', 'error')
+    notificationStore.show(err.response?.data?.message || '子任务完成失败', 'error')
   }
 }
 
 async function handleIncomplete(taskId, subTaskId) {
   try {
     await taskStore.markSubTaskIncomplete(taskId, subTaskId)
-    notificationStore.show('Sub-task reverted to pending', 'info')
+    notificationStore.show('子任务已恢复为待处理', 'info')
   } catch (err) {
-    notificationStore.show(err.response?.data?.message || 'Failed to revert sub-task', 'error')
+    notificationStore.show(err.response?.data?.message || '子任务恢复失败', 'error')
   }
 }
 

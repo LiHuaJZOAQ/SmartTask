@@ -1,63 +1,63 @@
 <template>
   <div class="auth-container">
     <div class="auth-card">
-      <h1 class="auth-title">Create Account</h1>
-      <p class="auth-subtitle">Join SmartTask and organize your tasks</p>
+      <h1 class="auth-title">创建账户</h1>
+      <p class="auth-subtitle">加入 SmartTask，管理您的任务</p>
       
       <form @submit.prevent="handleRegister" class="auth-form">
         <div class="form-group">
-          <label for="username">Username</label>
+          <label for="username">用户名</label>
           <input 
             id="username"
             v-model="form.username"
             type="text" 
             class="text-input"
-            placeholder="Choose a username"
+            placeholder="请选择用户名"
             required
           />
         </div>
         
         <div class="form-group">
-          <label for="email">Email</label>
+          <label for="email">邮箱</label>
           <input 
             id="email"
             v-model="form.email"
             type="email" 
             class="text-input"
-            placeholder="Enter your email"
+            placeholder="请输入邮箱"
             required
           />
         </div>
         
         <div class="form-group">
-          <label for="password">Password</label>
+          <label for="password">密码</label>
           <input 
             id="password"
             v-model="form.password"
             type="password" 
             class="text-input"
-            placeholder="Create a password"
+            placeholder="请设置密码"
             required
           />
           <div class="password-hints">
-            <span :class="{ valid: hasMinLength }">8+ chars</span>
-            <span :class="{ valid: hasUppercase }">Uppercase</span>
-            <span :class="{ valid: hasLowercase }">Lowercase</span>
-            <span :class="{ valid: hasDigit }">Digit</span>
-            <span :class="{ valid: hasSpecial }">Special</span>
+            <span :class="{ valid: hasMinLength }">至少8位</span>
+            <span :class="{ valid: hasUppercase }">大写字母</span>
+            <span :class="{ valid: hasLowercase }">小写字母</span>
+            <span :class="{ valid: hasDigit }">数字</span>
+            <span :class="{ valid: hasSpecial }">特殊字符</span>
           </div>
         </div>
         
         <div v-if="error" class="error-message">{{ error }}</div>
         
         <button type="submit" class="btn btn-primary auth-button" :disabled="loading">
-          {{ loading ? 'Creating account...' : 'Create Account' }}
+          {{ loading ? '注册中...' : '创建账户' }}
         </button>
       </form>
       
       <p class="auth-switch">
-        Already have an account? 
-        <router-link to="/login">Sign in</router-link>
+        已有账户？ 
+        <router-link to="/login">登录</router-link>
       </p>
     </div>
   </div>
@@ -88,7 +88,7 @@ const hasSpecial = computed(() => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(f
 
 async function handleRegister() {
   if (!hasMinLength.value || !hasUppercase.value || !hasLowercase.value || !hasDigit.value || !hasSpecial.value) {
-    error.value = 'Password does not meet requirements'
+    error.value = '密码不符合要求'
     return
   }
   
@@ -99,7 +99,7 @@ async function handleRegister() {
     await authStore.register(form.username, form.email, form.password)
     router.push('/')
   } catch (err) {
-    error.value = err.response?.data?.message || 'Registration failed. Please try again.'
+    error.value = err.response?.data?.message || '注册失败，请重试'
   } finally {
     loading.value = false
   }

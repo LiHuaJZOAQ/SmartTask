@@ -3,26 +3,26 @@
     <nav class="top-nav">
       <div class="top-nav-brand">SmartTask</div>
       <div class="top-nav-links">
-        <router-link to="/">Dashboard</router-link>
-        <router-link to="/tasks">Tasks</router-link>
-        <router-link to="/timeblocks">Time Blocks</router-link>
-        <router-link to="/week" class="active">Week</router-link>
-        <router-link to="/month">Month</router-link>
+        <router-link to="/">仪表盘</router-link>
+        <router-link to="/tasks">任务</router-link>
+        <router-link to="/timeblocks">时间块</router-link>
+        <router-link to="/week" class="active">周视图</router-link>
+        <router-link to="/month">月视图</router-link>
       </div>
       <div class="top-nav-user">
         <span>{{ authStore.user?.username }}</span>
-        <button @click="handleLogout" class="btn btn-secondary">Logout</button>
+        <button @click="handleLogout" class="btn btn-secondary">退出登录</button>
       </div>
     </nav>
 
     <main class="week-content">
       <div class="week-navigation">
-        <button class="btn btn-secondary" @click="navigateWeek(-1)" :disabled="weekOffset <= -52">&larr; Prev</button>
+        <button class="btn btn-secondary" @click="navigateWeek(-1)" :disabled="weekOffset <= -52">&larr; 上一周</button>
         <h2>{{ weekRangeLabel }}</h2>
-        <button class="btn btn-secondary" @click="navigateWeek(1)" :disabled="weekOffset >= 52">Next &rarr;</button>
+        <button class="btn btn-secondary" @click="navigateWeek(1)" :disabled="weekOffset >= 52">下一周 &rarr;</button>
       </div>
 
-      <div v-if="loading" class="loading">Loading...</div>
+      <div v-if="loading" class="loading">加载中...</div>
 
       <div class="week-grid">
         <div class="time-ruler">

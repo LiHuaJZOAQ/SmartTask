@@ -3,40 +3,40 @@
     <nav class="top-nav">
       <div class="top-nav-brand">SmartTask</div>
       <div class="top-nav-links">
-        <router-link to="/tasks">Tasks</router-link>
-        <router-link to="/timeblocks">Time Blocks</router-link>
-        <router-link to="/week">Week</router-link>
-        <router-link to="/month">Month</router-link>
+        <router-link to="/tasks">任务</router-link>
+        <router-link to="/timeblocks">时间块</router-link>
+        <router-link to="/week">周视图</router-link>
+        <router-link to="/month">月视图</router-link>
       </div>
       <div class="top-nav-user">
         <span>{{ user?.username }}</span>
-        <button @click="handleLogout" class="btn btn-secondary">Logout</button>
+        <button @click="handleLogout" class="btn btn-secondary">退出登录</button>
       </div>
     </nav>
     
     <main class="dashboard-content">
-      <h1>Welcome to SmartTask</h1>
-      <p>Organize your tasks with intelligent scheduling</p>
+      <h1>欢迎使用 SmartTask</h1>
+      <p>通过智能调度管理您的任务</p>
       
       <div class="quick-stats">
         <div class="stat-card">
           <h3>{{ tasks.length }}</h3>
-          <p>Total Tasks</p>
+          <p>总任务</p>
         </div>
         <div class="stat-card">
           <h3>{{ pendingCount }}</h3>
-          <p>Pending</p>
+          <p>待处理</p>
         </div>
         <div class="stat-card">
           <h3>{{ completedCount }}</h3>
-          <p>Completed</p>
+          <p>已完成</p>
         </div>
       </div>
       
       <div class="quick-actions">
-        <router-link to="/tasks" class="btn btn-primary">Manage Tasks</router-link>
-        <router-link to="/timeblocks" class="btn btn-secondary">Manage Time Blocks</router-link>
-        <button @click="generateSchedule" class="btn btn-primary">Generate Schedule</button>
+        <router-link to="/tasks" class="btn btn-primary">管理任务</router-link>
+        <router-link to="/timeblocks" class="btn btn-secondary">管理时间块</router-link>
+        <button @click="generateSchedule" class="btn btn-primary">生成排程</button>
       </div>
     </main>
   </div>
@@ -76,9 +76,9 @@ async function handleLogout() {
 async function generateSchedule() {
   try {
     await scheduleStore.generateSchedule()
-    alert('Schedule generated successfully!')
+    alert('排程生成成功！')
   } catch (error) {
-    alert('Failed to generate schedule')
+    alert('排程生成失败')
   }
 }
 </script>
