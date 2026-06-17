@@ -7,18 +7,25 @@ import com.smarttask.exception.InvalidCredentialsException;
 import com.smarttask.exception.ResourceNotFoundException;
 import com.smarttask.exception.WeakPasswordException;
 import com.smarttask.mapper.UserMapper;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.regex.Pattern;
 
 @Service
-@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
     
     private final UserMapper userMapper;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+    private final BCryptPasswordEncoder passwordEncoder;
+
+    public AuthServiceImpl(UserMapper userMapper, BCryptPasswordEncoder passwordEncoder) {
+        this.userMapper = userMapper;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    public AuthServiceImpl(UserMapper userMapper) {
+        this(userMapper, new BCryptPasswordEncoder(10));
+    }
     
     // Password strength regex patterns
     private static final Pattern UPPER_CASE = Pattern.compile("[A-Z]");

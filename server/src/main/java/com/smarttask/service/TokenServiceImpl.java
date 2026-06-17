@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.smarttask.entity.RefreshToken;
 import com.smarttask.mapper.RefreshTokenMapper;
 import com.smarttask.security.JwtTokenProvider;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -13,12 +12,16 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class TokenServiceImpl implements TokenService {
     
     private final RefreshTokenMapper refreshTokenMapper;
     private final JwtTokenProvider jwtTokenProvider;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+
+    public TokenServiceImpl(RefreshTokenMapper refreshTokenMapper, JwtTokenProvider jwtTokenProvider) {
+        this.refreshTokenMapper = refreshTokenMapper;
+        this.jwtTokenProvider = jwtTokenProvider;
+    }
     
     @Override
     public String createRefreshToken(Long userId) {

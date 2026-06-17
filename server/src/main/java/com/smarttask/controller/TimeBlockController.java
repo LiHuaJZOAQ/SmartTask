@@ -3,7 +3,6 @@ package com.smarttask.controller;
 import com.smarttask.dto.TimeBlockDTO;
 import com.smarttask.service.TimeBlockService;
 import com.smarttask.service.TokenService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,11 +12,15 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/timeblocks")
-@RequiredArgsConstructor
 public class TimeBlockController {
     
     private final TimeBlockService timeBlockService;
     private final TokenService tokenService;
+
+    public TimeBlockController(TimeBlockService timeBlockService, TokenService tokenService) {
+        this.timeBlockService = timeBlockService;
+        this.tokenService = tokenService;
+    }
     
     @PostMapping("/recurring")
     public ResponseEntity<TimeBlockDTO> createRecurring(

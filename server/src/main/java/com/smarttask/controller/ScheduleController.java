@@ -4,7 +4,6 @@ import com.smarttask.dto.ScheduleResultDTO;
 import com.smarttask.dto.ScheduledSubTaskDTO;
 import com.smarttask.service.SchedulerService;
 import com.smarttask.service.TokenService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,11 +13,15 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/schedule")
-@RequiredArgsConstructor
 public class ScheduleController {
     
     private final SchedulerService schedulerService;
     private final TokenService tokenService;
+
+    public ScheduleController(SchedulerService schedulerService, TokenService tokenService) {
+        this.schedulerService = schedulerService;
+        this.tokenService = tokenService;
+    }
     
     @PostMapping("/generate")
     public ResponseEntity<ScheduleResultDTO> generateSchedule(

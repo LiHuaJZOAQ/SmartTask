@@ -6,7 +6,6 @@ import com.smarttask.service.SubTaskService;
 import com.smarttask.security.JwtTokenProvider;
 import com.smarttask.service.TokenService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,13 +15,20 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/tasks")
-@RequiredArgsConstructor
 public class TaskController {
     
     private final TaskService taskService;
     private final SubTaskService subTaskService;
     private final TokenService tokenService;
     private final JwtTokenProvider jwtTokenProvider;
+
+    public TaskController(TaskService taskService, SubTaskService subTaskService,
+                          TokenService tokenService, JwtTokenProvider jwtTokenProvider) {
+        this.taskService = taskService;
+        this.subTaskService = subTaskService;
+        this.tokenService = tokenService;
+        this.jwtTokenProvider = jwtTokenProvider;
+    }
     
     @PostMapping
     public ResponseEntity<TaskDTO> createTask(

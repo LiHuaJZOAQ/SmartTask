@@ -7,7 +7,6 @@ import com.smarttask.security.JwtTokenProvider;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,12 +14,17 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/auth")
-@RequiredArgsConstructor
 public class AuthController {
     
     private final AuthService authService;
     private final TokenService tokenService;
     private final JwtTokenProvider jwtTokenProvider;
+
+    public AuthController(AuthService authService, TokenService tokenService, JwtTokenProvider jwtTokenProvider) {
+        this.authService = authService;
+        this.tokenService = tokenService;
+        this.jwtTokenProvider = jwtTokenProvider;
+    }
     
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(

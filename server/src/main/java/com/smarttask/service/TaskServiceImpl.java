@@ -7,7 +7,6 @@ import com.smarttask.exception.ResourceNotFoundException;
 import com.smarttask.exception.SelfDependencyException;
 import com.smarttask.exception.CircularDependencyException;
 import com.smarttask.mapper.*;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,12 +15,17 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class TaskServiceImpl implements TaskService {
     
     private final TaskMapper taskMapper;
     private final SubTaskMapper subTaskMapper;
     private final SubTaskDependencyMapper dependencyMapper;
+
+    public TaskServiceImpl(TaskMapper taskMapper, SubTaskMapper subTaskMapper, SubTaskDependencyMapper dependencyMapper) {
+        this.taskMapper = taskMapper;
+        this.subTaskMapper = subTaskMapper;
+        this.dependencyMapper = dependencyMapper;
+    }
     
     @Override
     @Transactional(rollbackFor = Exception.class)

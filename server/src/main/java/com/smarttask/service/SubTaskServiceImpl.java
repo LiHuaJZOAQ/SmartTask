@@ -8,7 +8,6 @@ import com.smarttask.exception.CircularDependencyException;
 import com.smarttask.exception.ResourceNotFoundException;
 import com.smarttask.exception.SelfDependencyException;
 import com.smarttask.mapper.*;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +16,20 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class SubTaskServiceImpl implements SubTaskService {
     
     private final SubTaskMapper subTaskMapper;
     private final TaskMapper taskMapper;
     private final SubTaskDependencyMapper dependencyMapper;
     private final ScheduledSubTaskMapper scheduledSubTaskMapper;
+
+    public SubTaskServiceImpl(SubTaskMapper subTaskMapper, TaskMapper taskMapper,
+                              SubTaskDependencyMapper dependencyMapper, ScheduledSubTaskMapper scheduledSubTaskMapper) {
+        this.subTaskMapper = subTaskMapper;
+        this.taskMapper = taskMapper;
+        this.dependencyMapper = dependencyMapper;
+        this.scheduledSubTaskMapper = scheduledSubTaskMapper;
+    }
     
     @Override
     public SubTaskDTO getById(Long id, Long userId) {
@@ -294,7 +300,7 @@ public class SubTaskServiceImpl implements SubTaskService {
         // Build adjacency list from existing dependencies
         Map<Long, List<Long>> graph = new HashMap<>();
         
-        List<SubTaskDependency> allDeps = dependencyMapper.selectAll();
+        List<SubTaskDependency> allDeps = dependencyMapper.selectList(null);
         for (SubTaskDependency dep : allDeps) {
             graph.computeIfAbsent(dep.getPrereqSubTaskId(), k -> new ArrayList<>())
                     .add(dep.getSubTaskId());

@@ -5,7 +5,6 @@ import com.smarttask.dto.*;
 import com.smarttask.entity.*;
 import com.smarttask.mapper.*;
 import com.smarttask.scheduler.TimeSlot;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,7 +15,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class SchedulerServiceImpl implements SchedulerService {
     
     private final TaskMapper taskMapper;
@@ -24,6 +22,16 @@ public class SchedulerServiceImpl implements SchedulerService {
     private final SubTaskDependencyMapper dependencyMapper;
     private final TimeBlockMapper timeBlockMapper;
     private final ScheduledSubTaskMapper scheduledSubTaskMapper;
+
+    public SchedulerServiceImpl(TaskMapper taskMapper, SubTaskMapper subTaskMapper,
+                                SubTaskDependencyMapper dependencyMapper, TimeBlockMapper timeBlockMapper,
+                                ScheduledSubTaskMapper scheduledSubTaskMapper) {
+        this.taskMapper = taskMapper;
+        this.subTaskMapper = subTaskMapper;
+        this.dependencyMapper = dependencyMapper;
+        this.timeBlockMapper = timeBlockMapper;
+        this.scheduledSubTaskMapper = scheduledSubTaskMapper;
+    }
     
     private static final int SCHEDULE_WINDOW_DAYS = 84;
     private static final int MIN_SLOT_DURATION = 15;
@@ -125,9 +133,10 @@ public class SchedulerServiceImpl implements SchedulerService {
             }
         }
         
-        // 8. Collect unschedulable
+        // 8. Collect unschedulable (fully or partially unscheduled)
         for (SubTask subTask : pendingSubTasks) {
-            if (!assignments.containsKey(subTask.getId())) {
+            List<ScheduledSubTask> assigned = assignments.get(subTask.getId());
+            if (assigned == null || getRemainingDuration(subTask, assigned) > 0) {
                 unschedulable.add(subTask.getTitle());
             }
         }
@@ -379,7 +388,7 @@ public class SchedulerServiceImpl implements SchedulerService {
         }).collect(Collectors.toList());
     }
     
-    private Map<Long, List<Long>> buildGraph(List<SubTask> subTasks) {
+    Map<Long, List<Long>> buildGraph(List<SubTask> subTasks) {
         Map<Long, List<Long>> graph = new HashMap<>();
         
         for (SubTask subTask : subTasks) {
@@ -404,7 +413,7 @@ public class SchedulerServiceImpl implements SchedulerService {
     }
     
     private List<Long> topologicalSort(Map<Long, List<Long>> graph, Map<Long, SubTask> subTaskMap) {
-        Map<Long, List<Long>> inDegree = new HashMap<>();
+        Map<Long, Integer> inDegree = new HashMap<>();
         
         // Calculate in-degrees
         for (Long id : graph.keySet()) {

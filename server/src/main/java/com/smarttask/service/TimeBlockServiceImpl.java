@@ -8,7 +8,6 @@ import com.smarttask.exception.ResourceNotFoundException;
 import com.smarttask.exception.TimeBlockOverlapException;
 import com.smarttask.mapper.ScheduledSubTaskMapper;
 import com.smarttask.mapper.TimeBlockMapper;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,11 +19,15 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class TimeBlockServiceImpl implements TimeBlockService {
     
     private final TimeBlockMapper timeBlockMapper;
     private final ScheduledSubTaskMapper scheduledSubTaskMapper;
+
+    public TimeBlockServiceImpl(TimeBlockMapper timeBlockMapper, ScheduledSubTaskMapper scheduledSubTaskMapper) {
+        this.timeBlockMapper = timeBlockMapper;
+        this.scheduledSubTaskMapper = scheduledSubTaskMapper;
+    }
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
     
     @Override
@@ -195,6 +198,7 @@ public class TimeBlockServiceImpl implements TimeBlockService {
         
         // Filter out the block being edited
         if (id != null) {
+            existingBlocks = new ArrayList<>(existingBlocks);
             existingBlocks.removeIf(b -> b.getId().equals(id));
         }
         
@@ -212,15 +216,13 @@ public class TimeBlockServiceImpl implements TimeBlockService {
                     overlaps = start.isBefore(existing.getEndTime()) && end.isAfter(existing.getStartTime());
                 }
             } else if ("recurring".equals(type) && "one-time".equals(existing.getType())) {
-                // Recurring vs one-time - check 12-month window
-                if (date != null && date.getYear() == existing.getDate().getYear() &&
-                        date.getDayOfWeek().getValue() == dayOfWeek) {
+                // Recurring (new) vs one-time (existing) — check if existing one-time falls on same dayOfWeek
+                if (existing.getDate() != null && existing.getDate().getDayOfWeek().getValue() == dayOfWeek) {
                     overlaps = start.isBefore(existing.getEndTime()) && end.isAfter(existing.getStartTime());
                 }
             } else if ("one-time".equals(type) && "recurring".equals(existing.getType())) {
-                // One-time vs recurring - check 12-month window
-                if (existing.getDate() != null && existing.getDate().getYear() == date.getYear() &&
-                        existing.getDate().getDayOfWeek().getValue() == dayOfWeek) {
+                // One-time (new) vs recurring (existing) — check if new one-time's dayOfWeek matches recurring
+                if (date != null && date.getDayOfWeek().getValue() == existing.getDayOfWeek()) {
                     overlaps = start.isBefore(existing.getEndTime()) && end.isAfter(existing.getStartTime());
                 }
             }
