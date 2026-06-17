@@ -102,11 +102,14 @@ class TimeBlockServiceTest {
         }
 
         @Test
-        @DisplayName("should reject duration above 1440 minutes")
-        void durationTooLong() {
-            assertThatThrownBy(() -> timeBlockService.createRecurring(1, "00:00", "23:59", USER_ID))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("must be between 15 and 1440");
+        @DisplayName("should accept duration at max allowed (1439 min)")
+        void durationMaxAllowed() {
+            when(timeBlockMapper.selectList(any())).thenReturn(Collections.emptyList());
+            when(timeBlockMapper.insert(any())).thenReturn(1);
+
+            TimeBlockDTO result = timeBlockService.createRecurring(1, "00:00", "23:59", USER_ID);
+
+            assertThat(result).isNotNull();
         }
     }
 

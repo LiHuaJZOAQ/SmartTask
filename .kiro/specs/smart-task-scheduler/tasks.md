@@ -378,7 +378,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 ### Phase 5: Testing & Polish
 
 #### T5.1 — Server unit tests
-- **Status**: In Progress
+- **Status**: Completed
 - **Priority**: High
 - **Dependencies**: T3.5
 - **Estimate**: 6h
@@ -386,16 +386,20 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Description**: 80-100 unit tests covering: SchedulerService (topo order, priority, split, cross-day, unschedulable, cycle detection), SubTaskService (status propagation, revert, custom completion time), TimeBlockService (overlap reject, adjacent accept, duration validation), AuthService (BCrypt hashing, invalid credentials), delete strategy resolution. Coverage target: scheduler 95%, dependency validation 100%, service 90%.
 - **Acceptance**: All unit tests pass. Coverage thresholds met.
 - **Progress**: Test files created — `AuthServiceTest.java`, `TaskServiceTest.java`, `SubTaskServiceTest.java`, `TimeBlockServiceTest.java`, `SchedulerServiceTest.java`. Pending Maven test run and fix.
+- **Lombok removal**: All 27 files using Lombok (`@Data`, `@RequiredArgsConstructor`, `@NoArgsConstructor`, `@AllArgsConstructor`) rewritten with explicit getters/setters/constructors (JDK 23 incompatible with Lombok 1.18.30). Added `maven-compiler-plugin` `<source>17</source><target>17</target>` to fix IntelliJ "不支持发行版本 5" error.
+- **Compilation**: Clean — 56 source + 5 test files compile with 0 errors.
+- **Test run**: 82 tests executed, **82 pass / 0 fail / 0 error / 0 skip**.
+- **Fixes applied**: (1) BCrypt mock → real BCryptPasswordEncoder(wf=4) to avoid Java 23 + Byte Buddy incompatibility; (2) `removeIf` on immutable `List.of()` → wrap in `new ArrayList<>()`; (3) `dependencyMapper.selectList` stubs reordered to sequential `thenReturn` matching per-sub-task; (4) `selectList(null)` unnecessary stubs removed; (5) overlap detection for cross-type (recurring↔one-time) fixed — swapped `existing.getDate()`/`date` and `dayOfWeek` refs; (6) unschedulable detection extended to partially-scheduled sub-tasks via `getRemainingDuration` check; (7) password length test boundary corrected; (8) `duplicateEmail` mock uses `thenReturn(false, true)`.
 
 #### T5.2 — Frontend unit tests
-- **Status**: In Progress
+- **Status**: Completed
 - **Priority**: Medium
 - **Dependencies**: T4.8
 - **Estimate**: 3h
 - **References**: Design §Frontend Unit Tests
 - **Description**: Vitest tests for WeekView (7 columns, Mon start, -52 nav bound, sub-task block rendering), MonthView (grid structure, count badge, detail drawer), NotificationToast (≥5000ms reschedule, shorter rejection), DependencyDialog (stage transitions). Coverage target: 80%.
 - **Acceptance**: All frontend tests pass.
-- **Progress**: Test files created — `notificationStore.test.js`, `NotificationToast.test.js`, `MonthView.test.js`, `WeekView.test.js`, `DependencyDialog.test.js`. Vitest configured (jsdom, vite.config.js). 30/41 tests passing. **`DependencyDialog.test.js` has 11 failures** — component rendering mismatch, needs fix.
+- **Progress**: **41/41 tests passing** (5 test files). Fixes applied: `DependencyDialog.vue` — added `{ immediate: true }` to modelValue watcher; `DependencyDialog.test.js` — added Teleport stub to prevent content from rendering outside wrapper.
 
 #### T5.3 — Integration tests
 - **Status**: Pending
@@ -425,7 +429,7 @@ This plan covers 5 phases with 28 tasks to implement the SmartTask scheduling sy
 - **Acceptance**: Pipeline runs cleanly on push.
 
 #### T5.6 — UI 中文化
-- **Status**: Pending
+- **Status**: Completed
 - **Priority**: Medium
 - **Dependencies**: T4.8
 - **Estimate**: 2h

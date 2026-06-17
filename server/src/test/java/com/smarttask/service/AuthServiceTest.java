@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,6 +26,9 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
+    private static final BCryptPasswordEncoder REAL_ENCODER = new BCryptPasswordEncoder(4);
+    private static final String VALID_HASH = REAL_ENCODER.encode("StrongP@ss1");
+
     @Mock private UserMapper userMapper;
 
     private AuthServiceImpl authService;
@@ -32,7 +36,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        authService = new AuthServiceImpl(userMapper);
+        authService = new AuthServiceImpl(userMapper, REAL_ENCODER);
     }
 
     private User user(Long id, String username, String email, String passwordHash) {
@@ -91,7 +95,7 @@ class AuthServiceTest {
             request.setEmail("existing@example.com");
             request.setPassword("StrongP@ss1");
 
-            when(userMapper.exists(any())).thenReturn(true);
+            when(userMapper.exists(any())).thenReturn(false, true);
 
             assertThatThrownBy(() -> authService.register(request))
                     .isInstanceOf(InvalidCredentialsException.class)
@@ -183,7 +187,7 @@ class AuthServiceTest {
             RegisterRequest request = new RegisterRequest();
             request.setUsername("myuser");
             request.setEmail("test@example.com");
-            request.setPassword("test@exampleP@ss1");
+            request.setPassword("test@example.comP@ss1");
 
             assertThatThrownBy(() -> authService.register(request))
                     .isInstanceOf(WeakPasswordException.class)
@@ -196,7 +200,7 @@ class AuthServiceTest {
             RegisterRequest request = new RegisterRequest();
             request.setUsername("user");
             request.setEmail("user@example.com");
-            request.setPassword("A" + "a1@".repeat(30));
+            request.setPassword("A" + "a1@".repeat(40));
 
             assertThatThrownBy(() -> authService.register(request))
                     .isInstanceOf(WeakPasswordException.class)
@@ -234,13 +238,12 @@ class AuthServiceTest {
         @DisplayName("should log in with valid credentials")
         void validLogin() {
             String rawPassword = "StrongP@ss1";
-            String hashed = "$2a$10$dummyHashForTestingPurposesOnly123456789012345678901234567890123456";
 
             LoginRequest request = new LoginRequest();
             request.setUsernameOrEmail("validuser");
             request.setPassword(rawPassword);
 
-            User user = user(1L, "validuser", "valid@example.com", hashed);
+            User user = user(1L, "validuser", "valid@example.com", VALID_HASH);
 
             when(userMapper.selectOne(any())).thenReturn(user);
 
@@ -266,8 +269,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("should login by username or email")
         void loginByUsernameOrEmail() {
-            String hashed = "$2a$10$dummyHashForTestingPurposesOnly123456789012345678901234567890123456";
-            User user = user(2L, "emaillogin", "emailuser@example.com", hashed);
+            User user = user(2L, "emaillogin", "emailuser@example.com", VALID_HASH);
             when(userMapper.selectOne(any())).thenReturn(user);
 
             AuthResponse response = authService.login(

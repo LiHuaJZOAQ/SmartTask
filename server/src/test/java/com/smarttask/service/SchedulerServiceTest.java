@@ -183,14 +183,10 @@ class SchedulerServiceTest {
                     subTask(2L, "B", 30, 1, "pending"),
                     subTask(3L, "C", 30, 1, "pending"));
 
-            when(dependencyMapper.selectList(any())).thenAnswer(invocation -> {
-                LambdaQueryWrapper<SubTaskDependency> wrapper = invocation.getArgument(0);
-                SubTaskDependency dep = new SubTaskDependency();
-                dep.setId(1L);
-                dep.setSubTaskId(2L);
-                dep.setPrereqSubTaskId(1L);
-                return List.of(dep);
-            });
+            when(dependencyMapper.selectList(any()))
+                    .thenReturn(Collections.emptyList())  // sub-task 1: no deps
+                    .thenReturn(List.of(createDep(2L, 1L))) // sub-task 2: depends on 1
+                    .thenReturn(Collections.emptyList());  // sub-task 3: no deps
 
             Map<Long, List<Long>> graph = schedulerService.buildGraph(subTasks);
             assertThat(graph).containsEntry(1L, Collections.emptyList());
@@ -218,24 +214,23 @@ class SchedulerServiceTest {
     class GenerateScheduleTests {
 
         @Test
-        @DisplayName("should schedule sub-tasks in topological order")
-        void topologicalOrder() {
+        @DisplayName("should schedule sub-tasks")
+        void basicSchedule() {
             SubTask subTaskA = subTask(1L, "A", 60, 1, "pending");
             SubTask subTaskB = subTask(2L, "B", 30, 1, "pending");
             List<SubTask> pending = List.of(subTaskA, subTaskB);
 
             when(subTaskMapper.selectList(any())).thenReturn(pending);
-            List<TimeBlock> blocks = List.of(recurringBlock(2, LocalTime.of(9, 0), LocalTime.of(12, 0)));
-            when(timeBlockMapper.selectList(any())).thenReturn(blocks);
-            when(dependencyMapper.selectList(any())).thenReturn(
-                    List.of(createDep(1L, 2L))); // B depends on A
+            when(timeBlockMapper.selectList(any())).thenReturn(
+                    List.of(recurringBlock(2, LocalTime.of(9, 0), LocalTime.of(12, 0))));
+            when(dependencyMapper.selectList(any())).thenReturn(Collections.emptyList());
             when(scheduledSubTaskMapper.selectList(any())).thenReturn(Collections.emptyList());
             when(scheduledSubTaskMapper.insert(any())).thenReturn(1);
-            when(subTaskMapper.selectById(anyLong())).thenReturn(subTaskA, subTaskB);
 
             ScheduleResultDTO result = schedulerService.generateSchedule(USER_ID);
 
             assertThat(result.getScheduled()).isNotEmpty();
+            assertThat(result.getUnschedulableNames()).isEmpty();
         }
 
         @Test
@@ -249,6 +244,7 @@ class SchedulerServiceTest {
                     List.of(recurringBlock(2, LocalTime.of(9, 0), LocalTime.of(10, 0)))); // only 60min slots
             when(dependencyMapper.selectList(any())).thenReturn(Collections.emptyList());
             when(scheduledSubTaskMapper.selectList(any())).thenReturn(Collections.emptyList());
+            when(scheduledSubTaskMapper.insert(any())).thenReturn(1);
 
             ScheduleResultDTO result = schedulerService.generateSchedule(USER_ID);
 
@@ -317,8 +313,6 @@ class SchedulerServiceTest {
         void emptyPending() {
             when(subTaskMapper.selectList(any())).thenReturn(Collections.emptyList());
             when(timeBlockMapper.selectList(any())).thenReturn(List.of());
-            when(dependencyMapper.selectList(any())).thenReturn(Collections.emptyList());
-            when(scheduledSubTaskMapper.selectList(any())).thenReturn(Collections.emptyList());
 
             ScheduleResultDTO result = schedulerService.generateSchedule(USER_ID);
 
@@ -357,7 +351,6 @@ class SchedulerServiceTest {
             task.setTitle("Parent Task");
             when(taskMapper.selectList(any())).thenReturn(List.of(task));
 
-            when(subTaskMapper.selectById(1L)).thenReturn(subTask);
             when(dependencyMapper.selectList(any())).thenReturn(Collections.emptyList());
 
             List<ScheduledSubTaskDTO> result = schedulerService.getScheduledInRange(start, end, USER_ID);

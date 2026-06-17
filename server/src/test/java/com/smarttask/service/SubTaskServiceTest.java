@@ -208,7 +208,7 @@ class SubTaskServiceTest {
 
             when(subTaskMapper.selectOne(any())).thenReturn(st, prereq);
             when(dependencyMapper.selectCount(any())).thenReturn(0L);
-            when(dependencyMapper.selectAll()).thenReturn(Collections.emptyList());
+            when(dependencyMapper.selectList(null)).thenReturn(Collections.emptyList());
 
             subTaskService.addDependency(1L, 2L, USER_ID);
 
@@ -239,8 +239,7 @@ class SubTaskServiceTest {
             existingDep.setSubTaskId(1L);
             existingDep.setPrereqSubTaskId(2L);
 
-            when(dependencyMapper.selectCount(any())).thenReturn(0L);
-            when(dependencyMapper.selectAll()).thenReturn(List.of(existingDep));
+            when(dependencyMapper.selectList(null)).thenReturn(List.of(existingDep));
 
             assertThatThrownBy(() -> subTaskService.addDependency(2L, 1L, USER_ID))
                     .isInstanceOf(CircularDependencyException.class);
@@ -256,7 +255,7 @@ class SubTaskServiceTest {
 
             when(subTaskMapper.selectOne(any())).thenReturn(st, prereq);
             when(dependencyMapper.selectCount(any())).thenReturn(1L);
-            when(dependencyMapper.selectAll()).thenReturn(Collections.emptyList());
+            when(dependencyMapper.selectList(null)).thenReturn(Collections.emptyList());
 
             subTaskService.addDependency(1L, 2L, USER_ID);
 

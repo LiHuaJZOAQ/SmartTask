@@ -172,7 +172,6 @@ class TaskServiceTest {
                     subTask(201L, 100L, "Step 2", 60, 1, "pending")));
             when(taskMapper.selectOne(any())).thenReturn(task(100L, "Dep Task", 120, 1, "pending"));
             when(dependencyMapper.selectList(any())).thenReturn(Collections.emptyList());
-            when(dependencyMapper.selectAll()).thenReturn(Collections.emptyList());
 
             TaskDTO result = taskService.createTask(request, USER_ID);
 
